@@ -7,20 +7,6 @@ import java.util.Date;
 /** Read-only exact-file collector; the only /data exception is the stock navigation engine binary. */
 public final class IconDump {
     static final String TAG="HMG-K5FirmwareDump";
-    // Incremental navigation capture: previous audio, DiPO and framework dumps are archived in git.
-    static final String ENGINE="/data/data/com.mnsoft.navi/BIN/libExSLNavi.so";
-    static final String[] PATHS={
-        ENGINE,
-        "/system/lib/libExSLNavi.so",
-        "/system/app/HKMC_iAP2Server.apk","/system/app/HKMC_iAP2Server.odex",
-        "/system/app/Iap2Server.apk","/system/app/Iap2Server.odex",
-        "/system/app/iap2server.apk","/system/app/iap2server.odex",
-        "/system/app/IAP2Server.apk","/system/app/IAP2Server.odex",
-        "/system/priv-app/Iap2Server.apk","/system/priv-app/Iap2Server.odex",
-        "/system/priv-app/iap2server.apk","/system/priv-app/iap2server.odex",
-        "/system/priv-app/IAP2Server.apk","/system/priv-app/IAP2Server.odex"
-    };
-    static final String[] APP_DIRS={"/system/app","/system/priv-app","/vendor/app"};
     static void status(String message) {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
@@ -91,38 +77,27 @@ public final class IconDump {
         return msg.startsWith("[carplay-ultra-lite-k5] ");
     }
     static void run(UsbMount mount) throws Exception {
-        mount.check(); File usb=mount.directory();
+        mount.check(); String product=CollectionManifest.product(); File usb=mount.directory();
         status("Collecting firmware to "+usb);
         File out=new File(usb,"capture-"+System.currentTimeMillis());
         if(!out.mkdirs())throw new IOException("Cannot create capture folder");
         PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
         int ok=0,missing=0,failed=0,skipped=0;
         try {
-            log.println("K5 incremental navigation firmware dump 1.0.0-rc.4 "+new Date());
-            java.util.Set<String> candidates=new java.util.LinkedHashSet<String>();
-            java.util.Collections.addAll(candidates,PATHS);
-            // Discover case/vendor variations of the server package, not unrelated APKs.
-            for(String path:APP_DIRS){
-                File[] files=new File(path).listFiles();
-                if(files==null){log.println("UNAVAILABLE DIRECTORY "+path);continue;}
-                for(File f:files){
-                    String n=f.getName().toLowerCase(java.util.Locale.ROOT);
-                    if(f.isFile() && n.contains("iap2") && n.contains("server")
-                            && (n.endsWith(".apk") || n.endsWith(".odex"))) candidates.add(f.getAbsolutePath());
-                    if(f.isDirectory() && n.contains("iap2") && n.contains("server")){
-                        File[] children=f.listFiles();
-                        if(children!=null)for(File child:children){
-                            String cn=child.getName().toLowerCase(java.util.Locale.ROOT);
-                            if(child.isFile() && (cn.endsWith(".apk") || cn.endsWith(".odex"))) candidates.add(child.getAbsolutePath());
-                        }
-                    }
-                }
-            }
-            for(String path:candidates) {
+            log.println("Firmware capture development "+new Date());
+            log.println("PRODUCT "+product+" mode="+(BundledManifest.BASELINE.equals(product)?"incremental":"new-baseline"));
+            for(CollectionManifest.Target target:BundledManifest.TARGETS) {
                 mount.check();
+                String path=target.path;
                 File source=new File(path);
-                if(previouslyCollectedServer(source.getName())){log.println("SKIPPED ARCHIVED "+path);skipped++;continue;}
                 if(!source.isFile()){log.println("MISSING OR INACCESSIBLE "+path);missing++;continue;}
+                if(!CollectionManifest.allowed(path,source.getCanonicalPath())){log.println("FAILED noncanonical source "+path);failed++;continue;}
+                try {
+                    if(CollectionManifest.archived(product,BundledManifest.BASELINE,target,source)){
+                        log.println("SKIPPED VERIFIED ARCHIVE "+path+" size="+target.bytes+" sha256="+target.sha256);
+                        skipped++;continue;
+                    }
+                }catch(IOException e){log.println("ARCHIVE CHECK FAILED "+path+"; attempting verified copy");}
                 if(copy(source,out,log,mount))ok++;else failed++;
                 mount.check();
             }
@@ -132,17 +107,12 @@ public final class IconDump {
             status("Finished "+out+" copied="+ok+" missing="+missing+" failed="+failed+" skipped="+skipped);
         } finally {log.close();}
     }
-    // RC4 collection already supplied these two binaries; never repeat their capture.
-    static boolean previouslyCollectedServer(String name){
-        return "Iap2ServerApp.apk".equals(name)||"Iap2ServerApp.odex".equals(name);
-    }
     static boolean copy(File source,File out,PrintWriter log,UsbMount mount){
         File target=new File(out,"firmware"+source.getAbsolutePath());
         try {
             mount.check();
             String canonical=source.getCanonicalPath();
-            if(!canonical.startsWith("/system/")&&!canonical.startsWith("/vendor/")
-                    && !(ENGINE.equals(source.getAbsolutePath()) && ENGINE.equals(canonical)))throw new IOException("outside approved firmware paths");
+            if(!CollectionManifest.allowed(source.getAbsolutePath(),canonical))throw new IOException("outside approved firmware paths");
             File parent=target.getParentFile();
             if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("mkdir");
             if(!source.canRead())throw new IOException("not readable");

@@ -12,7 +12,7 @@ import posixpath
 import zipfile
 
 def approved_path(path):
-    return (isinstance(path, str) and path.startswith(("/system/", "/vendor/"))
+    return (isinstance(path, str) and (path.startswith(("/system/", "/vendor/")) or path == "/data/data/com.mnsoft.navi/BIN/libExSLNavi.so")
             and posixpath.normpath(path) == path and not path.endswith("/")
             and not any(c in path for c in ("\\", "\x00", "\n", "\r")))
 
@@ -29,9 +29,9 @@ def plan(manifest, current_build, archives=(), evidence_build=None):
         for filename in archives:
             with zipfile.ZipFile(filename) as z:
                 for entry in z.infolist():
-                    if entry.is_dir() or "/firmware/" not in entry.filename:
+                    if entry.is_dir() or not ("/firmware/" in entry.filename or entry.filename.startswith("firmware/")):
                         continue
-                    suffix = "/" + entry.filename.split("/firmware/", 1)[1]
+                    suffix = "/" + (entry.filename.split("/firmware/", 1)[1] if "/firmware/" in entry.filename else entry.filename[len("firmware/"):])
                     if suffix not in paths or entry.file_size == 0:
                         continue
                     digest = hashlib.sha256()
