@@ -1,0 +1,13 @@
+# Registration only; choose the actual 1.0 development branch when dispatching.
+name: Sign internal candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wrong-ref:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "Select the 1.0 development branch. This default-branch placeholder cannot sign or publish."
+          exit 1
