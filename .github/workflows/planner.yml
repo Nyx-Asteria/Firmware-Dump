@@ -1,0 +1,17 @@
+name: Firmware collection planning tests
+on:
+  push:
+    branches: ["1.0"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  planner:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - run: python3 tools/plan_collection.py manifests/k5-initial.json --build DL322.USA.0000.V015.012.260507

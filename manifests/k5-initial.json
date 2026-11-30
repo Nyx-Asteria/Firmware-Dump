@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "profile": "DL322-USA",
+  "baseline": "DL322.USA.0000.V015.012.260507",
+  "targets": [
+    {
+      "path": "/system/app/RightScreenHome.odex",
+      "purpose": "SSB compatibility"
+    },
+    {
+      "path": "/system/app/Launcher_WP3.odex",
+      "purpose": "HMG-API launcher compatibility"
+    },
+    {
+      "path": "/system/app/HKMC_DiPO.apk",
+      "purpose": "projection interfaces"
+    },
+    {
+      "path": "/system/app/HKMC_DiPO.odex",
+      "purpose": "projection interfaces"
+    },
+    {
+      "path": "/system/lib/libCarPlayCore.so",
+      "purpose": "receiver compatibility"
+    },
+    {
+      "path": "/system/lib/libiap2session.so",
+      "purpose": "iAP2 compatibility"
+    },
+    {
+      "path": "/system/framework/automotive-service.odex",
+      "purpose": "vehicle services"
+    },
+    {
+      "path": "/system/framework/automotive.odex",
+      "purpose": "vehicle service interface"
+    },
+    {
+      "path": "/system/app/HKMC_RadioNA.odex",
+      "purpose": "radio services"
+    }
+  ],
+  "unresolved": [
+    {
+      "package": "com.hkmc.system.app.engineering",
+      "purpose": "menu activity manifest and implementation; resolve exact OEM APK/ODEX paths before collection"
+    }
+  ]
+}
