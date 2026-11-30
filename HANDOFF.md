@@ -1,3 +1,7 @@
+# Firmware Dumper — copy integrity milestone (2026-11-30)
+
+Prior host planner CI 46504638432 passed. Existing Android service now calls VerifiedCopy for each approved file: source streaming SHA-256, fsync, independent partial-file readback hash/size, source size/mtime check, collision rejection, publication only after verification and inventory hash. Empty source rejected. Existing source allowlist and discovery unchanged, no new firmware collection scope; no runtime manifest integration yet. API19-compatible Java implementation, host regression for digest/readback, collision, overwrite and empty input. Existing build script compiles both classes; 1.0 enabled for existing SDK build CI. SHA-256 provider availability on actual Android 4.4.2 remains a vehicle validation gate; fails closed on unavailable digest. USB mount continuity/resumption and explicit firmware identity still outstanding; no release or device test. New CI pending. Next implement explicit manifest execution and firmware-scoped exclusions, and mount-safe retry.
+
 # Firmware Dumper 1.0.0 — current development handoff
 
 2026-11-30. Active branch 1.0, derived from 55e8de065f32776ab9eb466207364e0bb66bf29b (identical historical 3.0.0 and k5-firmware-dump). Original main and historical branches preserved. Owner approved independent Firmware Dumper reconstruction, proposed ID firmware-dumper, preserve permanent signing. Repository rename deferred until references and migration plan checked. Existing runtime manifest remains RC4 and is not a stable Firmware Dumper release.

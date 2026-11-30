@@ -126,7 +126,6 @@ public final class IconDump {
     }
     static boolean copy(File source,File out,PrintWriter log){
         File target=new File(out,"firmware"+source.getAbsolutePath());
-        File tmp=new File(target.getPath()+".partial");
         try {
             String canonical=source.getCanonicalPath();
             if(!canonical.startsWith("/system/")&&!canonical.startsWith("/vendor/")
@@ -135,17 +134,11 @@ public final class IconDump {
             if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("mkdir");
             if(!source.canRead())throw new IOException("not readable");
             if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
-            long size=0;
-            try(InputStream in=new FileInputStream(source);FileOutputStream stream=new FileOutputStream(tmp)){
-                byte[] buf=new byte[65536];int n;
-                while((n=in.read(buf))!=-1){stream.write(buf,0,n);size+=n;}
-                stream.getFD().sync();
-            }
-            if(size!=source.length()||tmp.length()!=size||!tmp.renameTo(target)||target.length()!=size)throw new IOException("incomplete copy");
-            log.println("FILE "+source+" size="+size+" (hash deferred to host)");
-            status("Copied "+source+" bytes="+size);
+            VerifiedCopy.Result result=VerifiedCopy.copy(source,target);
+            log.println("FILE "+source+" size="+result.size+" sha256="+result.sha256);
+            status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256);
             return true;
-        }catch(Exception e){tmp.delete();log.println("FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
+        }catch(Exception e){log.println("FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
     }
     static File usb(){
         try{
