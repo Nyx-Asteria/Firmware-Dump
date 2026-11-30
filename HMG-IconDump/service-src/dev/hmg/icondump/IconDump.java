@@ -6,12 +6,12 @@ import java.util.Date;
 
 /** Read-only exact-file collector; the only /data exception is the stock navigation engine binary. */
 public final class IconDump {
-    static final String TAG="HMG-K5FirmwareDump";
+    static final String TAG="FirmwareDumper";
     static void status(String message) {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
     public static void main(String[] args) {
-        status("Incremental navigation firmware collector started; waiting for USB or Dump now toggle");
+        status("Firmware Dumper 1.0.0 started; waiting for USB or Dump now toggle");
         boolean pending=true, previous=false, diagnosticPending=false, diagnosticPrevious=false;
         int retries=0;
         while(true) {
@@ -74,7 +74,7 @@ public final class IconDump {
         if(start<0||!line.substring(0,start).contains("HMG-API"))return false;
         // Exact mod prefix; omit unrelated mods and raw system/network logs.
         String msg=line.substring(start+3);
-        return msg.startsWith("[carplay-ultra-lite-k5] ");
+        return msg.startsWith("[carplay-ultra-lite-k5] ")||msg.startsWith("[nyx-carplay-ultra] ");
     }
     static void run(UsbMount mount) throws Exception {
         mount.check(); String product=CollectionManifest.product(); File usb=mount.directory();
@@ -84,9 +84,16 @@ public final class IconDump {
         PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
         int ok=0,missing=0,failed=0,skipped=0;
         try {
-            log.println("Firmware capture development "+new Date());
+            log.println("Firmware Dumper 1.0.0 "+new Date());
             log.println("PRODUCT "+product+" mode="+(BundledManifest.BASELINE.equals(product)?"incremental":"new-baseline"));
-            for(CollectionManifest.Target target:BundledManifest.TARGETS) {
+            java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
+            for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);
+            try {
+                for(String path:MenuPackage.resolve())if(!targets.containsKey(path))
+                    targets.put(path,new CollectionManifest.Target(path,0,null));
+                log.println("MENU PACKAGE LOOKUP completed");
+            } catch(IOException e){log.println("MENU PACKAGE LOOKUP unavailable");}
+            for(CollectionManifest.Target target:targets.values()) {
                 mount.check();
                 String path=target.path;
                 File source=new File(path);
@@ -137,7 +144,7 @@ public final class IconDump {
             File base=new File(root);
             UsbMount rootMount;
             try {rootMount=UsbMount.capture(base);}catch(IOException e){continue;}
-            File folder=new File(base,"HMGAPI/K5FirmwareDump");
+            File folder=new File(base,"HMGAPI/FirmwareDumper");
             status("Mounted fallback USB candidate: "+folder);
             try { rootMount.check(); if((folder.isDirectory()||folder.mkdirs())&&writable(folder)){rootMount.check();return UsbMount.capture(folder);} }
             catch(IOException e){status("USB mount unavailable: "+e.getMessage());}

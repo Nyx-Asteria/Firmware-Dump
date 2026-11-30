@@ -1,13 +1,7 @@
-# HMG K5 Firmware Dump
+# Firmware Dumper — 1.0.0 internal candidate
 
-Standalone read-only firmware collector derived from HMG-IconDump. This branch does not install launcher hooks or change vehicle settings. Install the signed test package, insert USB, restart the head unit if needed and wait for the inventory FINISHED line. Output: `HMGAPI/K5FirmwareDump/capture-*/firmware/` and `inventory.txt`. Missing or inaccessible files are recorded; partial copies are deleted. Keep OEM files private. Uninstall after collection. Earlier versions targeted K5 radio, automotive framework, DiPO and audio HAL analysis; package uses system UID, so inaccessible files may require a separate authorized collection method. Main branch remains the original icon dumper.
+Read-only K5 USA firmware collector, successor to HMG-IconDump. ID firmware-dumper; legacy ID hmg-k5-firmware-dump must be removed before installation. HMG-API >=1.1.0. Source folder and repository retain historical names until owner renames repository. Install signed candidate only. Insert USB for automatic capture or toggle Dump firmware now off/on. Results: HMGAPI/FirmwareDumper/capture-*/firmware and inventory.txt.
 
-## RC4 — incremental navigation capture
+Exact reviewed manifest, full product match and local SHA-256/size for incremental exclusions, new recognized firmware collects approved baseline, verified USB readback, mount continuity and bounded retries. Exact stock engineering package path query adds APK and adjacent ODEX when available; no other package discovery. Only private-data exception is the exact stock navigation engine binary. Keep proprietary files private. Inaccessible files and unresolved package lookup recorded; actual device behavior pending. Legacy opt-in Ultra diagnostic export retained until replacement validated. No new firmware compatibility claim.
 
-Collects only the stock `libExSLNavi.so` engine and candidate iAP2 server APK/ODEX files. Previous audio, radio, DiPO, framework and overlay collection is disabled; retain earlier archives. The exact `/data/data/com.mnsoft.navi/BIN/libExSLNavi.so` path is the only private-data exception; no directory traversal under `/data` is performed. System UID may be denied by filesystem permissions or SELinux; inventory records missing/inaccessible files. Candidate server package names are not yet vehicle-verified. Keep OEM binaries private.
-
-See [RC4 update and collection instructions](UPDATE.md) before installing. The RC4 build and vehicle collection have not yet been verified.
-
-## RC10 incremental collection preparation
-
-The archived Iap2ServerApp APK/ODEX pair is excluded from future discovery copies. The inventory records skipped archived candidates separately. Missing navigation engine and other exact candidate paths remain eligible. Earlier radio, audio and framework targets remain disabled. No release version change until the bundle is prepared.
+See SIGNING_HANDOFF.md and HANDOFF.md. No public release.

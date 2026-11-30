@@ -22,7 +22,8 @@ jobs:
       - run: |
           mkdir -p out/copy
           python3 tools/generate_runtime_manifest.py manifests/k5-initial.json out/BundledManifest.java
-          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java HMG-IconDump/service-src/dev/hmg/icondump/UsbMount.java HMG-IconDump/service-src/dev/hmg/icondump/CollectionManifest.java out/BundledManifest.java tests/CollectionManifestTest.java tests/VerifiedCopyTest.java tests/UsbMountTest.java
+          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java HMG-IconDump/service-src/dev/hmg/icondump/UsbMount.java HMG-IconDump/service-src/dev/hmg/icondump/CollectionManifest.java out/BundledManifest.java HMG-IconDump/service-src/dev/hmg/icondump/MenuPackage.java tests/MenuPackageTest.java tests/CollectionManifestTest.java tests/VerifiedCopyTest.java tests/UsbMountTest.java
           java -cp out/copy dev.hmg.icondump.VerifiedCopyTest
           java -cp out/copy dev.hmg.icondump.UsbMountTest
           java -cp out/copy dev.hmg.icondump.CollectionManifestTest
+          java -cp out/copy dev.hmg.icondump.MenuPackageTest

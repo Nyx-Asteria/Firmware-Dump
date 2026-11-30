@@ -1,13 +1,13 @@
 {
-  "id": "hmg-k5-firmware-dump",
-  "name": "HMG K5 Firmware Dump",
-  "version": "1.0.0-rc.4",
-  "hmgapi": ">=1.1.0-rc.3",
+  "id": "firmware-dumper",
+  "name": "Firmware Dumper",
+  "version": "1.0.0",
+  "hmgapi": ">=1.1.0",
   "authors": [
     "Nyx-Asteria"
   ],
   "license": "MIT",
-  "description": "Incremental read-only K5 navigation engine and iAP2 server collector.",
+  "description": "Read-only K5 USA firmware collection with verified incremental manifests and USB export.",
   "services": [
     {
       "name": "firmware-dump",
@@ -19,7 +19,19 @@
     }
   ],
   "usb": [
-    "HMGAPI/K5FirmwareDump"
+    "HMGAPI/FirmwareDumper"
   ],
-  "live": true
+  "live": true,
+  "system": [
+    {
+      "model": [
+        "DL322"
+      ],
+      "region": "USA"
+    }
+  ],
+  "conflicts": [
+    "hmg-k5-firmware-dump",
+    "hmg-icon-dump"
+  ]
 }

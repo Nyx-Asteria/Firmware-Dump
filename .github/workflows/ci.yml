@@ -7,4 +7,4 @@ permissions:
   contents: read
 jobs:
   mod:
-    uses: Open-HMG/HMG-API/.github/workflows/mod.yml@daa083717f07565ba16dc8a4d26291b7d68d3bf4
+    uses: Open-HMG/HMG-API/.github/workflows/mod.yml@03e6f251f9abb61b140ee46b4a29876ebd1de541

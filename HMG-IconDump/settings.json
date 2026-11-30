@@ -12,8 +12,8 @@
     {
       "key": "export_cpul_logs",
       "type": "toggle",
-      "title": "Export CPUL runtime diagnostics",
-      "description": "Insert USB after testing. Toggle OFF then ON to export the current and previous HMG-API logs filtered to CarPlay Ultra-Lite K5. Does not request another firmware dump.",
+      "title": "Export Ultra runtime diagnostics",
+      "description": "Insert USB after testing. Toggle OFF then ON to export the current and previous HMG-API logs filtered to legacy CarPlay Ultra-Lite K5 or Nyx CarPlay Ultra. Does not request another firmware dump.",
       "default": false,
       "apply": "live"
     }
