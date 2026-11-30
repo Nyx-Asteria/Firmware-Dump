@@ -27,6 +27,7 @@ public final class IconDump {
     public static void main(String[] args) {
         status("Incremental navigation firmware collector started; waiting for USB or Dump now toggle");
         boolean pending=true, previous=false, diagnosticPending=false, diagnosticPrevious=false;
+        int retries=0;
         while(true) {
             try {
                 org.json.JSONObject settings=HmgApi.connect().settings();
@@ -34,15 +35,21 @@ public final class IconDump {
                 boolean diagnostic=settings.optBoolean("export_cpul_logs",false);
                 if(diagnostic && !diagnosticPrevious){diagnosticPending=true;status("CPUL diagnostic export requested");}
                 diagnosticPrevious=diagnostic;
-                if(requested && !previous){pending=true;status("Manual dump requested");}
+                if(requested && !previous){pending=true;retries=0;status("Manual dump requested");}
                 previous=requested;
             } catch(Throwable t){status("Settings lookup failed: "+t);}
             if(pending || diagnosticPending) {
                 try {
-                    File dest=usb();
-                    if(dest!=null){
-                        if(diagnosticPending){diagnosticPending=false;exportDiagnostics(dest);}
-                        if(pending){pending=false;run(dest);}
+                    UsbMount mount=usb();
+                    if(mount!=null){
+                        if(diagnosticPending){diagnosticPending=false;mount.check();exportDiagnostics(mount.directory());}
+                        if(pending){
+                            try { run(mount); pending=false; retries=0; }
+                            catch(IOException e) {
+                                if(!mount.valid() && ++retries<=3)status("USB interrupted; collection will retry in a new capture folder");
+                                else { pending=false; throw e; }
+                            }
+                        }
                     }
                 } catch(Throwable t){pending=false;diagnosticPending=false;status("Collection failed: "+t);Log.e(TAG,"collection failed",t);}
             }
@@ -83,7 +90,8 @@ public final class IconDump {
         String msg=line.substring(start+3);
         return msg.startsWith("[carplay-ultra-lite-k5] ");
     }
-    static void run(File usb) throws Exception {
+    static void run(UsbMount mount) throws Exception {
+        mount.check(); File usb=mount.directory();
         status("Collecting firmware to "+usb);
         File out=new File(usb,"capture-"+System.currentTimeMillis());
         if(!out.mkdirs())throw new IOException("Cannot create capture folder");
@@ -111,12 +119,16 @@ public final class IconDump {
                 }
             }
             for(String path:candidates) {
+                mount.check();
                 File source=new File(path);
                 if(previouslyCollectedServer(source.getName())){log.println("SKIPPED ARCHIVED "+path);skipped++;continue;}
                 if(!source.isFile()){log.println("MISSING OR INACCESSIBLE "+path);missing++;continue;}
-                if(copy(source,out,log))ok++;else failed++;
+                if(copy(source,out,log,mount))ok++;else failed++;
+                mount.check();
             }
+            mount.check();
             log.println("FINISHED copied="+ok+" missing="+missing+" failed="+failed+" skipped="+skipped);
+            if(log.checkError())throw new IOException("inventory write failed");
             status("Finished "+out+" copied="+ok+" missing="+missing+" failed="+failed+" skipped="+skipped);
         } finally {log.close();}
     }
@@ -124,9 +136,10 @@ public final class IconDump {
     static boolean previouslyCollectedServer(String name){
         return "Iap2ServerApp.apk".equals(name)||"Iap2ServerApp.odex".equals(name);
     }
-    static boolean copy(File source,File out,PrintWriter log){
+    static boolean copy(File source,File out,PrintWriter log,UsbMount mount){
         File target=new File(out,"firmware"+source.getAbsolutePath());
         try {
+            mount.check();
             String canonical=source.getCanonicalPath();
             if(!canonical.startsWith("/system/")&&!canonical.startsWith("/vendor/")
                     && !(ENGINE.equals(source.getAbsolutePath()) && ENGINE.equals(canonical)))throw new IOException("outside approved firmware paths");
@@ -134,40 +147,32 @@ public final class IconDump {
             if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("mkdir");
             if(!source.canRead())throw new IOException("not readable");
             if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
-            VerifiedCopy.Result result=VerifiedCopy.copy(source,target);
+            VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
             log.println("FILE "+source+" size="+result.size+" sha256="+result.sha256);
             status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256);
             return true;
         }catch(Exception e){log.println("FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
     }
-    static File usb(){
+    static UsbMount usb(){
         try{
             for(String path:HmgApi.connect().usbFolders()){
                 File f=new File(path);
                 status("Registered USB candidate: "+f);
-                if(writable(f))return f;
+                try { UsbMount mount=UsbMount.capture(f); if(writable(f)){mount.check();return mount;} }
+                catch(IOException unavailable){status("USB mount unavailable: "+unavailable.getMessage());}
             }
         }catch(Throwable t){status("Registered USB lookup failed: "+t);}
         for(String root:new String[]{"/storage/usb0","/storage/usb1","/storage/usb2",
                 "/mnt/media_rw/usb0","/mnt/media_rw/usb1","/mnt/media_rw/usb2"}){
             File base=new File(root);
-            if(!mounted(base))continue;
+            UsbMount rootMount;
+            try {rootMount=UsbMount.capture(base);}catch(IOException e){continue;}
             File folder=new File(base,"HMGAPI/K5FirmwareDump");
             status("Mounted fallback USB candidate: "+folder);
-            if((folder.isDirectory()||folder.mkdirs())&&writable(folder))return folder;
+            try { rootMount.check(); if((folder.isDirectory()||folder.mkdirs())&&writable(folder)){rootMount.check();return UsbMount.capture(folder);} }
+            catch(IOException e){status("USB mount unavailable: "+e.getMessage());}
         }
         return null;
-    }
-    static boolean mounted(File base){
-        try {
-            String canonical=base.getCanonicalPath();
-            BufferedReader r=new BufferedReader(new FileReader("/proc/mounts"));
-            try{String line;while((line=r.readLine())!=null){
-                String[] f=line.split(" ");
-                if(f.length>2&&(f[1].equals(base.getPath())||f[1].equals(canonical)))return true;
-            }}finally{r.close();}
-        }catch(IOException e){status("Mount check failed: "+e);}
-        return false;
     }
     static boolean writable(File dir){
         if(!dir.isDirectory()||!dir.canWrite()){status("USB folder not writable: "+dir);return false;}

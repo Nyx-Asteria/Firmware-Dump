@@ -21,5 +21,6 @@ jobs:
           java-version: '17'
       - run: |
           mkdir -p out/copy
-          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java tests/VerifiedCopyTest.java
+          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java HMG-IconDump/service-src/dev/hmg/icondump/UsbMount.java tests/VerifiedCopyTest.java tests/UsbMountTest.java
           java -cp out/copy dev.hmg.icondump.VerifiedCopyTest
+          java -cp out/copy dev.hmg.icondump.UsbMountTest
