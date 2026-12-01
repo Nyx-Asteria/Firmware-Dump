@@ -51,9 +51,9 @@ jobs:
           umask 022
           sh "$sdk/bin/mkmodpkg.sh" HMG-IconDump "$k/author.key"
           mkdir -p out/verify dist
-          unzip -q out/packages/firmware-dumper-1.1.0.zip -d out/verify
+          unzip -q out/packages/firmware-dumper-1.1.1.zip -d out/verify
           java -cp "$sdk/lib/hmgapi-engine.jar" hmgapi.engine.Signing verify out/verify "$EXPECTED_AUTHOR_UUID"
-          cp out/packages/firmware-dumper-1.1.0.zip dist/
+          cp out/packages/firmware-dumper-1.1.1.zip dist/
           (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Remove key files
         if: always()

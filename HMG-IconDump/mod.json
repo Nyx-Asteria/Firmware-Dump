@@ -1,7 +1,7 @@
 {
   "id": "firmware-dumper",
   "name": "Firmware Dumper",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "hmgapi": ">=1.1.0",
   "authors": [
     "Nyx-Asteria"

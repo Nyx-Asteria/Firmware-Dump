@@ -32,14 +32,6 @@
       }
     },
     {
-      "path": "/system/app/HKMC_iAP2Server.apk",
-      "purpose": "legacy navigation/iAP2 candidate"
-    },
-    {
-      "path": "/system/app/HKMC_iAP2Server.odex",
-      "purpose": "legacy navigation/iAP2 candidate"
-    },
-    {
       "path": "/system/app/HKMC_MediaGate.apk",
       "purpose": "reviewed firmware baseline",
       "archived": {
@@ -72,11 +64,11 @@
       }
     },
     {
-      "path": "/system/app/iap2server.apk",
+      "path": "/system/app/HKMC_iAP2Server.apk",
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
-      "path": "/system/app/Iap2Server.apk",
+      "path": "/system/app/HKMC_iAP2Server.odex",
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
@@ -84,15 +76,15 @@
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
-      "path": "/system/app/iap2server.odex",
+      "path": "/system/app/IAP2Server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/Iap2Server.apk",
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
       "path": "/system/app/Iap2Server.odex",
-      "purpose": "legacy navigation/iAP2 candidate"
-    },
-    {
-      "path": "/system/app/IAP2Server.odex",
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
@@ -148,6 +140,14 @@
       "purpose": "companion compatibility candidate; existence unverified"
     },
     {
+      "path": "/system/app/iap2server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/iap2server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
       "path": "/system/etc/audio_effects.conf",
       "purpose": "reviewed firmware baseline",
       "archived": {
@@ -162,6 +162,22 @@
         "bytes": 4209,
         "sha256": "593f6a3ffaa83934e1dc66d7ce83b0599dab5b3f4832fa5b8300b96ca49565e3"
       }
+    },
+    {
+      "path": "/system/etc/fallback_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/etc/fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/etc/system_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/etc/vendor_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
     },
     {
       "path": "/system/framework/automotive-service.jar",
@@ -210,6 +226,10 @@
         "bytes": 216720,
         "sha256": "ad1e6aaa80110cace0a00f2d81aa85508c9f828d70135b8baca61138403d4380"
       }
+    },
+    {
+      "path": "/system/framework/framework-res.apk",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
     },
     {
       "path": "/system/framework/framework.jar",
@@ -276,14 +296,6 @@
       }
     },
     {
-      "path": "/system/lib/hw/audio_policy.default.so",
-      "purpose": "reviewed firmware baseline",
-      "archived": {
-        "bytes": 79356,
-        "sha256": "2b925a63fe996165e89ecd42a7b0d2e2e8f58777b92a5b0913805b8726f53c03"
-      }
-    },
-    {
       "path": "/system/lib/hw/audio.a2dp.default.so",
       "purpose": "reviewed firmware baseline",
       "archived": {
@@ -316,16 +328,12 @@
       }
     },
     {
-      "path": "/system/lib/libaudioflinger.so",
+      "path": "/system/lib/hw/audio_policy.default.so",
       "purpose": "reviewed firmware baseline",
       "archived": {
-        "bytes": 429596,
-        "sha256": "cdb3132d75839c0ce3941733b62da65d891f61c18e21e9976d5286d4e04ed874"
+        "bytes": 79356,
+        "sha256": "2b925a63fe996165e89ecd42a7b0d2e2e8f58777b92a5b0913805b8726f53c03"
       }
-    },
-    {
-      "path": "/system/lib/libautoreceiver_infobank.so",
-      "purpose": "companion compatibility candidate; existence unverified"
     },
     {
       "path": "/system/lib/libCarPlayCore.so",
@@ -338,6 +346,18 @@
     {
       "path": "/system/lib/libExSLNavi.so",
       "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/lib/libaudioflinger.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 429596,
+        "sha256": "cdb3132d75839c0ce3941733b62da65d891f61c18e21e9976d5286d4e04ed874"
+      }
+    },
+    {
+      "path": "/system/lib/libautoreceiver_infobank.so",
+      "purpose": "companion compatibility candidate; existence unverified"
     },
     {
       "path": "/system/lib/libiap2session.so",
@@ -356,7 +376,11 @@
       }
     },
     {
-      "path": "/system/priv-app/iap2server.apk",
+      "path": "/system/priv-app/IAP2Server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/IAP2Server.odex",
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
@@ -364,19 +388,7 @@
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
-      "path": "/system/priv-app/IAP2Server.apk",
-      "purpose": "legacy navigation/iAP2 candidate"
-    },
-    {
-      "path": "/system/priv-app/iap2server.odex",
-      "purpose": "legacy navigation/iAP2 candidate"
-    },
-    {
       "path": "/system/priv-app/Iap2Server.odex",
-      "purpose": "legacy navigation/iAP2 candidate"
-    },
-    {
-      "path": "/system/priv-app/IAP2Server.odex",
       "purpose": "legacy navigation/iAP2 candidate"
     },
     {
@@ -394,6 +406,22 @@
         "bytes": 786432,
         "sha256": "197bf576ca4bc6ca9fa20b15dc6332d0622c84fb5b5dd68c0ecaeac7bd34969a"
       }
+    },
+    {
+      "path": "/system/priv-app/iap2server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/iap2server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/vendor/etc/fallback_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/vendor/etc/fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
     }
   ],
   "unresolved": [

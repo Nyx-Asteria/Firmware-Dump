@@ -1,3 +1,9 @@
+# Firmware Dumper 1.1.1 — signing handoff
+
+Branch 1.1, base 1.1.0 8b83a7d. Same mod ID, SDK pin and existing author verification. After host and package CI pass, manual signing workflow on branch 1.1 expects firmware-dumper-1.1.1.zip and produces verified internal artifact with SHA256SUMS. No signing or publication performed here. 1.0.1 is superseded; retain existing signed packages. No vehicle data in signing secrets. See HANDOFF.md for collection tests.
+
+---
+
 # Firmware Dumper 1.1.0 — signing handoff
 Branch 1.1, base signed 1.0.0 6fc9c7b3950927ca68e459283caac3bf20016095; same author, mod ID and SDK pin. CI host and SDK package tests must pass before signing. Manual workflow on 1.1 verifies existing mod signing secrets and produces firmware-dumper-1.1.0.zip. No vehicle resource belongs in GitHub secrets. No permanent 1.1 signing or publication authorized in this checkpoint. See HANDOFF.md for parked validation. No changes to 1.0 or other repositories.
 

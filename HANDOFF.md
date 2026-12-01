@@ -1,3 +1,9 @@
+# Firmware Dumper 1.1.1 — Comfort OEM UI resource collection (2026-12-01)
+
+Owner corrected version target: always increment latest version's patch number. Latest 1.1.0 base 8b83a7d; port the 1.0.1 UI-resource-only change from 7fad68b onto branch 1.1, preserving all 1.1.0 functionality and isolated opt-in private export unchanged. Seven exact framework/config candidates, bounded nonrecursive direct TTF/OTF/TTC discovery under /system/fonts and /vendor/fonts, 256 eligible files per directory and 32 MiB/file, reject aliases/unreadable/empty files; no new archived Settings/Launcher APKs. 68 explicit targets, 37 verified baseline hashes unchanged, same product/mount/copy integrity gates. Add host font tests alongside all existing 1.1 tests; version-specific signing package 1.1.1. Old 1.0.1 commit superseded, not released; historical branch retained without rewriting. CI and permanent signing pending; no vehicle test. Owner currently has no HMG-API installed. Next parked capture verify framework/font files and inventory, keep proprietary files private. No Comfort runtime or other companion changes.
+
+---
+
 # Firmware Dumper 1.1.0 — development handoff (2026-11-30)
 
 Branch 1.1 based on signed 1.0.0 6fc9c7b3950927ca68e459283caac3bf20016095. Released branch and NCPU distribution unchanged. Owner requested private firmware decryption resource collection for offline 260903 analysis. Reference: https://github.com/cantcs/HKG_Gen5W_ReverseEngineer/blob/main/README.md documents exact Android Gen5W resource filenames; direct files may not be readable by unprivileged accounts. Actual K5 paths/permissions unverified.

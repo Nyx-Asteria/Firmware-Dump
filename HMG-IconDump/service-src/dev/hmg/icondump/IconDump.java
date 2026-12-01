@@ -11,7 +11,7 @@ public final class IconDump {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
     public static void main(String[] args) {
-        status("Firmware Dumper 1.1.0 started; waiting for USB or Dump now toggle");
+        status("Firmware Dumper 1.1.1 started; waiting for USB or Dump now toggle");
         boolean pending=true, previous=false, diagnosticPending=false, diagnosticPrevious=false;
         int retries=0;
         FirmwareResources.Request privateRequest=new FirmwareResources.Request();
@@ -93,7 +93,7 @@ public final class IconDump {
         PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
         int ok=0,missing=0,failed=0,skipped=0;
         try {
-            log.println("Firmware Dumper 1.1.0 "+new Date());
+            log.println("Firmware Dumper 1.1.1 "+new Date());
             log.println("PRODUCT "+product+" mode="+(BundledManifest.BASELINE.equals(product)?"incremental":"new-baseline"));
             java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
             for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);
@@ -102,6 +102,15 @@ public final class IconDump {
                     targets.put(path,new CollectionManifest.Target(path,0,null));
                 log.println("MENU PACKAGE LOOKUP completed");
             } catch(IOException e){log.println("MENU PACKAGE LOOKUP unavailable");}
+            // Bounded, nonrecursive discovery is necessary because OEM font names vary.
+            for(String dir:new String[]{"/system/fonts","/vendor/fonts"}){
+                try {
+                    java.util.List<String> fonts=UiFonts.resolve(new File(dir));
+                    for(String path:fonts)if(!targets.containsKey(path))
+                        targets.put(path,new CollectionManifest.Target(path,0,null));
+                    log.println("FONT DIRECTORY "+dir+" eligible="+fonts.size());
+                }catch(IOException e){log.println("FONT DIRECTORY UNAVAILABLE "+dir+" "+e.getMessage());}
+            }
             for(CollectionManifest.Target target:targets.values()) {
                 mount.check();
                 String path=target.path;
