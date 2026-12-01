@@ -1,3 +1,8 @@
+# Firmware Dumper 1.1.0 — signing handoff
+Branch 1.1, base signed 1.0.0 6fc9c7b3950927ca68e459283caac3bf20016095; same author, mod ID and SDK pin. CI host and SDK package tests must pass before signing. Manual workflow on 1.1 verifies existing mod signing secrets and produces firmware-dumper-1.1.0.zip. No vehicle resource belongs in GitHub secrets. No permanent 1.1 signing or publication authorized in this checkpoint. See HANDOFF.md for parked validation. No changes to 1.0 or other repositories.
+
+Historical 1.0 signing handoff:
+
 # Firmware Dumper 1.0.0 — signing handoff
 
 Branch 1.0, repo HMG-IconDump pending owner rename to Firmware-Dumper. Sign exact commit containing this file after CI passes. Prior 282cfb4 host/package passed. New ID firmware-dumper, HMG-API >=1.1.0, SDK final 03e6f251f9abb61b140ee46b4a29876ebd1de541. Legacy ID hmg-k5-firmware-dump conflicts. No APK certificate.

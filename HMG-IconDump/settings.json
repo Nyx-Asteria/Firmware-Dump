@@ -16,6 +16,14 @@
       "description": "Insert USB after testing. Toggle OFF then ON to export the current and previous HMG-API logs filtered to legacy CarPlay Ultra-Lite K5 or Nyx CarPlay Ultra. Does not request another firmware dump.",
       "default": false,
       "apply": "live"
+    },
+    {
+      "key": "export_private_firmware_resources",
+      "type": "toggle",
+      "title": "Export private firmware resources",
+      "description": "Sensitive firmware research files, not encrypted on USB. Insert your private USB, switch OFF then ON while service is running. One export per request; OFF cancels pending work. Keep this separate folder offline; never share with logs or dumps.",
+      "default": false,
+      "apply": "live"
     }
   ]
 }

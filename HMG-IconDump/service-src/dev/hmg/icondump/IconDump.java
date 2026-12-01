@@ -11,23 +11,32 @@ public final class IconDump {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
     public static void main(String[] args) {
-        status("Firmware Dumper 1.0.0 started; waiting for USB or Dump now toggle");
+        status("Firmware Dumper 1.1.0 started; waiting for USB or Dump now toggle");
         boolean pending=true, previous=false, diagnosticPending=false, diagnosticPrevious=false;
         int retries=0;
+        FirmwareResources.Request privateRequest=new FirmwareResources.Request();
         while(true) {
             try {
                 org.json.JSONObject settings=HmgApi.connect().settings();
+                privateRequest.observe(settings.optBoolean("export_private_firmware_resources",false));
                 boolean requested=settings.optBoolean("dump_now",false);
                 boolean diagnostic=settings.optBoolean("export_cpul_logs",false);
                 if(diagnostic && !diagnosticPrevious){diagnosticPending=true;status("CPUL diagnostic export requested");}
                 diagnosticPrevious=diagnostic;
                 if(requested && !previous){pending=true;retries=0;status("Manual dump requested");}
                 previous=requested;
-            } catch(Throwable t){status("Settings lookup failed: "+t);}
-            if(pending || diagnosticPending) {
+            } catch(Throwable t){privateRequest.reset();status("Settings lookup failed: "+t);}
+            if(pending || diagnosticPending || privateRequest.pending()) {
                 try {
                     UsbMount mount=usb();
                     if(mount!=null){
+                        if(privateRequest.take()){
+                            try {
+                                CollectionManifest.product();
+                                FirmwareResources.Result result=FirmwareResources.export(new File("/system/etc"),mount.directory(),mount);
+                                status("Private firmware resource export finished: copied="+result.copied+" unavailable="+result.unavailable+" failed="+result.failed+"; keep folder offline");
+                            } catch(Exception e){status("Private firmware resource export failed; inspect USB or request again. No permission escalation.");}
+                        }
                         if(diagnosticPending){diagnosticPending=false;mount.check();exportDiagnostics(mount.directory());}
                         if(pending){
                             try { run(mount); pending=false; retries=0; }
@@ -84,7 +93,7 @@ public final class IconDump {
         PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
         int ok=0,missing=0,failed=0,skipped=0;
         try {
-            log.println("Firmware Dumper 1.0.0 "+new Date());
+            log.println("Firmware Dumper 1.1.0 "+new Date());
             log.println("PRODUCT "+product+" mode="+(BundledManifest.BASELINE.equals(product)?"incremental":"new-baseline"));
             java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
             for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);
