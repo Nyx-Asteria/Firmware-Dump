@@ -25,6 +25,13 @@ public final class CollectionManifestTest {
         int archived=0;
         for(CollectionManifest.Target t:BundledManifest.TARGETS){check(paths.add(t.path));if(t.sha256!=null)archived++;}
         check(archived==37);
+        check(paths.contains("/system/framework/framework-res.apk"));
+        check(paths.contains("/system/etc/system_fonts.xml"));
+        check(paths.contains("/system/etc/fallback_fonts.xml"));
+        check(paths.contains("/system/etc/fonts.xml"));
+        check(paths.contains("/vendor/etc/fallback_fonts.xml"));
+        check(paths.contains("/vendor/etc/fonts.xml"));
+        check(paths.contains("/system/etc/vendor_fonts.xml"));
         check(paths.contains("/system/app/Iap2ServerApp.apk"));
         check(paths.contains("/system/app/RightScreenHome.odex"));
     }

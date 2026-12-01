@@ -1,3 +1,9 @@
+# Firmware Dumper 1.0.1 — Comfort OEM UI resource collection (2026-12-01)
+
+Owner requested missing UI resources in the 1.0 patch line. Based on 1.0.0 6fc9c7b; 1.1 branch untouched. Research archive contains Settings/Launcher APKs/ODEXs but no framework-res.apk, system fonts or font config. Add seven exact framework/config candidates and bounded direct font discovery in /system/fonts and /vendor/fonts (TTF/OTF/TTC, max 256 eligible files per directory and 32 MiB/file, reject aliases and unreadable/empty files, no recursion); use existing verified copy/mount/product gate and inventory. Existing 37 hash skips unchanged; other previous unverified targets retain prior behavior. No newly added archived APKs. New host tests and version-specific signing output path; no release or permanent signing performed. Device file names and access unknown; no HMG-API currently installed on owner's vehicle. CI pending. Parked capture after reinstall: verify framework-res.apk/config and font inventory, hashes and missing entries. Keep assets private. No companion modifications.
+
+---
+
 # Firmware Dumper 1.0.0 — package identity and signing preparation
 
 Prior 282cfb4 CI 46510430050/46510430222 passed. Owner approved temporary NCPU signer. Rename mod ID/display and USB folder, stable version/final HMG-API floor and pin; legacy conflicts, retain repo/folder until explicit rename available. Exact OEM engineering package path lookup via normal Package Manager query, validate stock APK path and adjacent ODEX, no broad directory scan. Keep legacy explicit diagnostic export until NCPU replacement verified, recognize both Ultra IDs. Host parser test, manual signing workflow expected UUID, SIGNING_HANDOFF.md. Actual package availability, read permission and USB behavior pending vehicle. No key accessed, release or device test. New CI pending.
