@@ -1,6 +1,6 @@
 # Firmware Dumper 1.2.0 — signing handoff
 
-Branch 1.2, base f423e148, same signing identity and SDK. Sign internal candidate workflow accepts branch 1.2 and checks expected signer UUID and firmware-dumper-1.2.0.zip. Host/package tests and signing results must be checked before installing. No public release or vehicle validation claimed.
+Branch 1.2, base f423e148, same signing identity and SDK. Sign internal candidate workflow accepts branch 1.2 and checks expected signer UUID and firmware-dumper-1.2.0.zip. Host/package tests and signing results must be checked before installing. The final 1.2.0 candidate removes the obsolete Ultra export; use only the latest branch HEAD's verified signed artifact. No public release or vehicle validation claimed.
 
 ---
 

@@ -1,3 +1,17 @@
+# Firmware Dumper 1.2.0 — update
+
+All three collection toggles are independent and default OFF. No automatic collection on boot or USB insertion. Insert a writable USB, observe OFF for at least one five-second service poll, then turn the desired toggle ON. Repeat OFF then ON to request another capture. Pending requests can be canceled by OFF; active exports finish normally. Multiple requests run sequentially.
+
+- Dump firmware now: approved incremental firmware collection and inventory.
+- Dump launcher icons: runtime-rendered OEM launcher PNGs in icon-capture-*.
+- Export private firmware resources: separate private collection; use a dedicated USB and keep offline.
+
+Legacy CPUL/Ultra log export removed; use NCPU Diagnostic Logging and its own USB export. Retain previous captures. Install only the signed candidate from the latest 1.2 branch commit. Verify inventory and hashes; on-device behavior pending.
+
+---
+
+Historical instructions below are superseded by 1.2.0.
+
 # Firmware dumper update — 1.0.0-rc.4
 
 This update replaces the previous collection list with an incremental navigation-only capture. The original icon dumper on main is unchanged.

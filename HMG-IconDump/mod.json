@@ -7,7 +7,7 @@
     "Nyx-Asteria"
   ],
   "license": "MIT",
-  "description": "Opt-in read-only K5 USA firmware, OEM launcher drawable and diagnostic collection with verified USB export.",
+  "description": "Opt-in read-only K5 USA firmware, OEM launcher drawable and isolated private resource collection with verified USB export.",
   "services": [
     {
       "name": "firmware-dump",

@@ -10,6 +10,15 @@ public final class IconExportTest {
         check(r.retry());check(r.take());check(r.retry());check(r.take());check(r.retry());check(r.take());check(!r.retry());
         r.observe(false);r.observe(true);check(r.pending());r.observe(false);check(!r.pending());
         r.observe(true);check(r.pending());r.reset();r.observe(true);check(!r.pending());
+        // Independent settings: requesting/canceling one does not mutate the other two.
+        DumpRequest firmware=new DumpRequest(), icons=new DumpRequest();
+        FirmwareResources.Request privateResources=new FirmwareResources.Request();
+        firmware.observe(false);icons.observe(false);privateResources.observe(false);
+        icons.observe(true);check(icons.pending());check(!firmware.pending());check(!privateResources.pending());
+        firmware.observe(true);privateResources.observe(true);
+        check(firmware.pending());check(icons.pending());check(privateResources.pending());
+        icons.observe(false);check(!icons.pending());check(firmware.take());check(privateResources.take());
+        check(!firmware.take());check(!privateResources.take());
         File tmp=File.createTempFile("icon-catalog",".apk");
         try{
             try(ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(tmp))){

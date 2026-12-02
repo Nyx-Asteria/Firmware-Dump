@@ -12,20 +12,19 @@ public final class IconDump {
     }
     public static void main(String[] args) {
         status("Firmware Dumper 1.2.0 started; all collection requires an explicit request");
-        DumpRequest firmware=new DumpRequest(), diagnostic=new DumpRequest(), icons=new DumpRequest();
+        DumpRequest firmware=new DumpRequest(), icons=new DumpRequest();
         FirmwareResources.Request privateRequest=new FirmwareResources.Request();
         while(true) {
             try {
                 org.json.JSONObject settings=HmgApi.connect().settings();
                 firmware.observe(settings.optBoolean("dump_now",false));
-                diagnostic.observe(settings.optBoolean("export_cpul_logs",false));
                 icons.observe(settings.optBoolean("dump_icons",false));
                 privateRequest.observe(settings.optBoolean("export_private_firmware_resources",false));
             } catch(Throwable t){
-                firmware.reset();diagnostic.reset();icons.reset();privateRequest.reset();
+                firmware.reset();icons.reset();privateRequest.reset();
                 status("Settings lookup failed: "+t);
             }
-            if(firmware.pending() || diagnostic.pending() || icons.pending() || privateRequest.pending()) {
+            if(firmware.pending() || icons.pending() || privateRequest.pending()) {
                 try {
                     UsbMount mount=usb();
                     if(mount!=null){
@@ -35,10 +34,6 @@ public final class IconDump {
                                 FirmwareResources.Result result=FirmwareResources.export(new File("/system/etc"),mount.directory(),mount);
                                 status("Private firmware resource export finished: copied="+result.copied+" unavailable="+result.unavailable+" failed="+result.failed+"; keep folder offline");
                             } catch(Exception e){status("Private firmware resource export failed; inspect USB or request again. No permission escalation.");}
-                        }
-                        if(mount.valid() && diagnostic.take()){
-                            try{mount.check();exportDiagnostics(mount.directory());}
-                            catch(Exception e){status("Diagnostic export failed: "+e);}
                         }
                         if(mount.valid() && firmware.take()){
                             try {run(mount);}
@@ -59,40 +54,6 @@ public final class IconDump {
             }
             try{Thread.sleep(5000);}catch(InterruptedException e){return;}
         }
-    }
-    // HMG-API LogKeeper records HMG-API-tagged mod logs here (current and rotated).
-    // Explicit export only; never traverse app data, collect pairing records or dump all logcat.
-    static void exportDiagnostics(File usb) throws IOException {
-        File dir=new File(usb,"cpul-diagnostics-"+System.currentTimeMillis());
-        if(!dir.mkdirs())throw new IOException("Cannot create diagnostic folder");
-        File target=new File(dir,"cpul-runtime.log");
-        int count=0;
-        try(PrintWriter output=new PrintWriter(new OutputStreamWriter(new FileOutputStream(target),"UTF-8"));
-            PrintWriter inventory=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(dir,"inventory.txt")),"UTF-8"))){
-            inventory.println("CPUL diagnostic snapshot "+new Date());
-            for(String path:new String[]{"/data/hmgapi/logs/hmgapi/log.log.1","/data/hmgapi/logs/hmgapi/log.log"}){
-                int lines=0;
-                try(BufferedReader reader=new BufferedReader(new InputStreamReader(new FileInputStream(path),"UTF-8"))){
-                    String line;
-                    while((line=reader.readLine())!=null){
-                        if(!isCpulDiagnostic(line))continue;
-                        output.println(line);lines++;
-                    }
-                    count+=lines;
-                    inventory.println("READ "+path+" matching="+lines);
-                }catch(IOException e){inventory.println("UNAVAILABLE "+path+" "+e.getClass().getSimpleName());}
-            }
-            inventory.println("FINISHED matching="+count);
-            if(output.checkError()||inventory.checkError())throw new IOException("USB diagnostic write failed");
-        }
-        status("CPUL diagnostic export finished "+dir+" matching="+count);
-    }
-    static boolean isCpulDiagnostic(String line){
-        int start=line.indexOf("): ");
-        if(start<0||!line.substring(0,start).contains("HMG-API"))return false;
-        // Exact mod prefix; omit unrelated mods and raw system/network logs.
-        String msg=line.substring(start+3);
-        return msg.startsWith("[carplay-ultra-lite-k5] ")||msg.startsWith("[nyx-carplay-ultra] ");
     }
     static void run(UsbMount mount) throws Exception {
         mount.check(); String product=CollectionManifest.product(); File usb=mount.directory();

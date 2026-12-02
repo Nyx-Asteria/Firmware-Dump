@@ -18,14 +18,6 @@
       "apply": "live"
     },
     {
-      "key": "export_cpul_logs",
-      "type": "toggle",
-      "title": "Export Ultra runtime diagnostics",
-      "description": "Insert USB; switch OFF, wait five seconds, then ON to export the filtered Ultra runtime logs once. OFF cancels a pending request; does not collect firmware.",
-      "default": false,
-      "apply": "live"
-    },
-    {
       "key": "export_private_firmware_resources",
       "type": "toggle",
       "title": "Export private firmware resources",
