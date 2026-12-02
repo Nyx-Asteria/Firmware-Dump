@@ -5,7 +5,15 @@
       "key": "dump_now",
       "type": "toggle",
       "title": "Dump firmware now",
-      "description": "Insert USB; switch OFF then ON to request another capture. Service checks every five seconds. See service log for destination and result.",
+      "description": "Insert USB; switch OFF, wait five seconds, then ON to request one firmware capture. No automatic capture on startup or USB insertion. OFF cancels a pending request.",
+      "default": false,
+      "apply": "live"
+    },
+    {
+      "key": "dump_icons",
+      "type": "toggle",
+      "title": "Dump launcher icons",
+      "description": "Insert USB; switch OFF, wait five seconds, then ON to render all available OEM launcher drawables, including disabled icons and aliases, to a separate icon-capture folder. No firmware capture. OFF cancels a pending request.",
       "default": false,
       "apply": "live"
     },
@@ -13,7 +21,7 @@
       "key": "export_cpul_logs",
       "type": "toggle",
       "title": "Export Ultra runtime diagnostics",
-      "description": "Insert USB after testing. Toggle OFF then ON to export the current and previous HMG-API logs filtered to legacy CarPlay Ultra-Lite K5 or Nyx CarPlay Ultra. Does not request another firmware dump.",
+      "description": "Insert USB; switch OFF, wait five seconds, then ON to export the filtered Ultra runtime logs once. OFF cancels a pending request; does not collect firmware.",
       "default": false,
       "apply": "live"
     },

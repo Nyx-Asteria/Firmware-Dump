@@ -11,22 +11,21 @@ public final class IconDump {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
     public static void main(String[] args) {
-        status("Firmware Dumper 1.1.1 started; waiting for USB or Dump now toggle");
-        boolean pending=true, previous=false, diagnosticPending=false, diagnosticPrevious=false;
-        int retries=0;
+        status("Firmware Dumper 1.2.0 started; all collection requires an explicit request");
+        DumpRequest firmware=new DumpRequest(), diagnostic=new DumpRequest(), icons=new DumpRequest();
         FirmwareResources.Request privateRequest=new FirmwareResources.Request();
         while(true) {
             try {
                 org.json.JSONObject settings=HmgApi.connect().settings();
+                firmware.observe(settings.optBoolean("dump_now",false));
+                diagnostic.observe(settings.optBoolean("export_cpul_logs",false));
+                icons.observe(settings.optBoolean("dump_icons",false));
                 privateRequest.observe(settings.optBoolean("export_private_firmware_resources",false));
-                boolean requested=settings.optBoolean("dump_now",false);
-                boolean diagnostic=settings.optBoolean("export_cpul_logs",false);
-                if(diagnostic && !diagnosticPrevious){diagnosticPending=true;status("CPUL diagnostic export requested");}
-                diagnosticPrevious=diagnostic;
-                if(requested && !previous){pending=true;retries=0;status("Manual dump requested");}
-                previous=requested;
-            } catch(Throwable t){privateRequest.reset();status("Settings lookup failed: "+t);}
-            if(pending || diagnosticPending || privateRequest.pending()) {
+            } catch(Throwable t){
+                firmware.reset();diagnostic.reset();icons.reset();privateRequest.reset();
+                status("Settings lookup failed: "+t);
+            }
+            if(firmware.pending() || diagnostic.pending() || icons.pending() || privateRequest.pending()) {
                 try {
                     UsbMount mount=usb();
                     if(mount!=null){
@@ -37,16 +36,26 @@ public final class IconDump {
                                 status("Private firmware resource export finished: copied="+result.copied+" unavailable="+result.unavailable+" failed="+result.failed+"; keep folder offline");
                             } catch(Exception e){status("Private firmware resource export failed; inspect USB or request again. No permission escalation.");}
                         }
-                        if(diagnosticPending){diagnosticPending=false;mount.check();exportDiagnostics(mount.directory());}
-                        if(pending){
-                            try { run(mount); pending=false; retries=0; }
-                            catch(IOException e) {
-                                if(!mount.valid() && ++retries<=3)status("USB interrupted; collection will retry in a new capture folder");
-                                else { pending=false; throw e; }
+                        if(mount.valid() && diagnostic.take()){
+                            try{mount.check();exportDiagnostics(mount.directory());}
+                            catch(Exception e){status("Diagnostic export failed: "+e);}
+                        }
+                        if(mount.valid() && firmware.take()){
+                            try {run(mount);}
+                            catch(Exception e){
+                                if(!mount.valid() && firmware.retry())status("USB interrupted; collection will retry in a new capture folder");
+                                else status("Firmware collection failed: "+e);
+                            }
+                        }
+                        if(mount.valid() && icons.take()){
+                            try {CollectionManifest.product(); LauncherIcons.dump(mount);}
+                            catch(Exception e){
+                                if(!mount.valid() && icons.retry())status("USB interrupted; icon export will retry in a new capture folder");
+                                else status("Launcher icon collection failed: "+e);
                             }
                         }
                     }
-                } catch(Throwable t){pending=false;diagnosticPending=false;status("Collection failed: "+t);Log.e(TAG,"collection failed",t);}
+                } catch(Throwable t){status("USB collection failed: "+t);Log.e(TAG,"collection failed",t);}
             }
             try{Thread.sleep(5000);}catch(InterruptedException e){return;}
         }
@@ -93,7 +102,7 @@ public final class IconDump {
         PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
         int ok=0,missing=0,failed=0,skipped=0;
         try {
-            log.println("Firmware Dumper 1.1.1 "+new Date());
+            log.println("Firmware Dumper 1.2.0 "+new Date());
             log.println("PRODUCT "+product+" mode="+(BundledManifest.BASELINE.equals(product)?"incremental":"new-baseline"));
             java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
             for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);

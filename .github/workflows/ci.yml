@@ -1,7 +1,7 @@
 name: Build and sign test package
 on:
   push:
-    branches: [k5-firmware-dump, "1.0", "1.1"]
+    branches: [k5-firmware-dump, "1.0", "1.1", "1.2"]
   workflow_dispatch:
 permissions:
   contents: read

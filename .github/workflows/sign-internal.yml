@@ -1,11 +1,13 @@
 name: Sign internal candidate
 on:
   workflow_dispatch:
+  push:
+    branches: ["1.2"]
 permissions:
   contents: read
 jobs:
   sign:
-    if: github.ref == 'refs/heads/1.1'
+    if: github.ref == 'refs/heads/1.2'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -21,6 +23,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Host regression tests
+        run: |
+          mkdir -p out/copy
+          python3 tools/generate_runtime_manifest.py manifests/k5-initial.json out/BundledManifest.java
+          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java HMG-IconDump/service-src/dev/hmg/icondump/UsbMount.java HMG-IconDump/service-src/dev/hmg/icondump/CollectionManifest.java out/BundledManifest.java HMG-IconDump/service-src/dev/hmg/icondump/MenuPackage.java tests/MenuPackageTest.java tests/CollectionManifestTest.java tests/VerifiedCopyTest.java tests/UsbMountTest.java HMG-IconDump/service-src/dev/hmg/icondump/FirmwareResources.java tests/FirmwareResourcesTest.java HMG-IconDump/service-src/dev/hmg/icondump/UiFonts.java tests/UiFontsTest.java HMG-IconDump/service-src/dev/hmg/icondump/DumpRequest.java HMG-IconDump/service-src/dev/hmg/icondump/IconCatalog.java tests/IconExportTest.java
+          for test in VerifiedCopyTest UsbMountTest CollectionManifestTest MenuPackageTest FirmwareResourcesTest UiFontsTest IconExportTest; do
+            java -cp out/copy dev.hmg.icondump.$test
+          done
       - name: Build SDK and test
         run: |
           sudo apt-get update -q
@@ -51,9 +61,9 @@ jobs:
           umask 022
           sh "$sdk/bin/mkmodpkg.sh" HMG-IconDump "$k/author.key"
           mkdir -p out/verify dist
-          unzip -q out/packages/firmware-dumper-1.1.1.zip -d out/verify
+          unzip -q out/packages/firmware-dumper-1.2.0.zip -d out/verify
           java -cp "$sdk/lib/hmgapi-engine.jar" hmgapi.engine.Signing verify out/verify "$EXPECTED_AUTHOR_UUID"
-          cp out/packages/firmware-dumper-1.1.1.zip dist/
+          cp out/packages/firmware-dumper-1.2.0.zip dist/
           (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Remove key files
         if: always()

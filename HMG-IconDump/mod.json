@@ -1,13 +1,13 @@
 {
   "id": "firmware-dumper",
   "name": "Firmware Dumper",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "hmgapi": ">=1.1.0",
   "authors": [
     "Nyx-Asteria"
   ],
   "license": "MIT",
-  "description": "Read-only K5 USA firmware collection with verified USB export and explicit private firmware research resources.",
+  "description": "Opt-in read-only K5 USA firmware, OEM launcher drawable and diagnostic collection with verified USB export.",
   "services": [
     {
       "name": "firmware-dump",
