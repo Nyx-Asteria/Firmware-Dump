@@ -1,13 +1,73 @@
-# Registration only; choose the actual 1.0 development branch when dispatching.
 name: Sign internal candidate
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  wrong-ref:
+  sign:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
-      - run: |
-          echo "Select the 1.0 development branch. This default-branch placeholder cannot sign or publish."
-          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Open-HMG/HMG-API
+          ref: 03e6f251f9abb61b140ee46b4a29876ebd1de541
+          path: .hmgapi
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Host regression tests
+        run: |
+          mkdir -p out/copy
+          python3 tools/generate_runtime_manifest.py manifests/k5-initial.json out/BundledManifest.java
+          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java HMG-IconDump/service-src/dev/hmg/icondump/UsbMount.java HMG-IconDump/service-src/dev/hmg/icondump/CollectionManifest.java out/BundledManifest.java HMG-IconDump/service-src/dev/hmg/icondump/MenuPackage.java tests/MenuPackageTest.java tests/CollectionManifestTest.java tests/VerifiedCopyTest.java tests/UsbMountTest.java HMG-IconDump/service-src/dev/hmg/icondump/FirmwareResources.java tests/FirmwareResourcesTest.java HMG-IconDump/service-src/dev/hmg/icondump/UiFonts.java tests/UiFontsTest.java HMG-IconDump/service-src/dev/hmg/icondump/DumpRequest.java HMG-IconDump/service-src/dev/hmg/icondump/IconCatalog.java tests/IconExportTest.java
+          for test in VerifiedCopyTest UsbMountTest CollectionManifestTest MenuPackageTest FirmwareResourcesTest UiFontsTest IconExportTest; do
+            java -cp out/copy dev.hmg.icondump.$test
+          done
+      - name: Build SDK and test
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang lld zip unzip mksh
+          (cd .hmgapi && ./build.sh sdk)
+          mkdir -p "$RUNNER_TEMP/sdk" out/build
+          unzip -q .hmgapi/out/dist/hmgapi-mod-sdk-*.zip -d "$RUNNER_TEMP/sdk"
+          export HMGAPI_SDK="$RUNNER_TEMP/sdk"
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          python3 "$HMGAPI_SDK/bin/check-points.py" HMG-IconDump --repo Open-HMG/HMG-API
+          HMGAPI_MOD_BUILD="$PWD/out/build" sh HMG-IconDump/test.sh
+      - name: Sign and verify
+        env:
+          MOD_KEY: ${{ secrets.MOD_KEY }}
+          MOD_KEY_PUB: ${{ secrets.MOD_KEY_PUB }}
+          EXPECTED_AUTHOR_UUID: ${{ vars.NCPU_SIGNER_UUID }}
+        run: |
+          set -eu
+          test -n "$MOD_KEY" && test -n "$MOD_KEY_PUB" && test -n "$EXPECTED_AUTHOR_UUID"
+          umask 077
+          k="$RUNNER_TEMP/fw-keys"
+          mkdir -p "$k"
+          printf '%s' "$MOD_KEY" | base64 -d > "$k/author.key"
+          printf '%s' "$MOD_KEY_PUB" | base64 -d > "$k/author.key.pub"
+          unset MOD_KEY MOD_KEY_PUB
+          sdk="$RUNNER_TEMP/sdk"
+          test "$(java -cp "$sdk/lib/hmgapi-engine.jar" hmgapi.engine.Signing uuid "$k/author.key.pub")" = "$EXPECTED_AUTHOR_UUID"
+          umask 022
+          sh "$sdk/bin/mkmodpkg.sh" HMG-IconDump "$k/author.key"
+          mkdir -p out/verify dist
+          unzip -q out/packages/firmware-dumper-1.2.0.zip -d out/verify
+          java -cp "$sdk/lib/hmgapi-engine.jar" hmgapi.engine.Signing verify out/verify "$EXPECTED_AUTHOR_UUID"
+          cp out/packages/firmware-dumper-1.2.0.zip dist/
+          (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Remove key files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/fw-keys"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-dumper-SIGNED-INTERNAL-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error

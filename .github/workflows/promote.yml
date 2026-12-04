@@ -1,0 +1,109 @@
+name: Promote verified Firmware Dumper 1.2.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/release-requests/v1.2.0.txt']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: firmware-dumper-public-release
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGNED_SOURCE: 53729019ddf5fb0224f900e585f78d8d7df7c3da
+      SIGNED_RUN: '46805433823'
+      ARTIFACT_ID: '15568821497'
+      ARTIFACT_SHA256: 01cc211b35c890cf1b87308bf2eaa9673c9c7d49389582f8570cde188ce03e93
+      PACKAGE_SHA256: 2c63410051104058b73b806d374f653028ef2dbebf8f68fb265a7254d1a96985
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact signed runtime and release eligibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$SIGNED_SOURCE"
+          git diff --exit-code "$SIGNED_SOURCE" HEAD -- . ':(exclude).github/workflows/**' ':(exclude)artwork/**' ':(exclude)README.md' ':(exclude)HANDOFF.md' ':(exclude)SIGNING_HANDOFF.md' ':(exclude)Spark-Manifest.json' ':(exclude)docs/PUBLIC-RELEASE-1.2.0.md' ':(exclude)docs/release-requests/v1.2.0.txt'
+          if [ "$GITHUB_EVENT_NAME" = push ]; then grep -Fx 'publish=v1.2.0-testing-prerelease' docs/release-requests/v1.2.0.txt; fi
+          if gh release view v1.2.0 >/dev/null 2>&1; then echo "Release already exists"; exit 1; fi
+          tags=$(git ls-remote --tags origin refs/tags/v1.2.0)
+          test -z "$tags"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIGNED_RUN" > "$RUNNER_TEMP/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIGNED_RUN/artifacts" > "$RUNNER_TEMP/artifacts.json"
+          python3 - <<'PY'
+          import json, os, struct
+          from pathlib import Path
+          t=Path(os.environ["RUNNER_TEMP"])
+          r=json.loads((t/"run.json").read_text())
+          assert r["head_sha"]==os.environ["SIGNED_SOURCE"] and r["head_branch"]=="1.2"
+          assert r["status"]=="completed" and r["conclusion"]=="success"
+          a,=[a for a in json.loads((t/"artifacts.json").read_text())["artifacts"] if a["id"]==int(os.environ["ARTIFACT_ID"])]
+          assert not a["expired"] and a["digest"]=="sha256:"+os.environ["ARTIFACT_SHA256"]
+          assert a["name"]=="firmware-dumper-SIGNED-INTERNAL-"+os.environ["SIGNED_SOURCE"]
+          m=json.loads(Path("Spark-Manifest.json").read_text())
+          p,=m["packages"]
+          assert m["repository"]=="https://github.com/"+os.environ["GITHUB_REPOSITORY"]
+          assert p["id"]==p["internalId"]=="firmware-dumper"
+          for key,wh in [("icon",(256,256)),("tile",(600,200))]:
+              b=Path(p[key]).read_bytes()
+              assert b[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",b[16:24])==wh
+          PY
+      - name: Download original permanent-signed artifact
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/signed.zip"
+          echo "$ARTIFACT_SHA256  $RUNNER_TEMP/signed.zip" | sha256sum -c -
+      - name: Verify exact package and build USB distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          n="firmware-dumper-1.2.0.zip"
+          usb="firmware-dumper-1.2.0-hmgapi-usb.zip"
+          d=Path("dist")
+          d.mkdir()
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"signed.zip") as z:
+              assert len(z.namelist())==2 and set(z.namelist())=={n,"SHA256SUMS"} and z.testzip() is None
+              b=z.read(n)
+              assert sha(b)==os.environ["PACKAGE_SHA256"]
+              assert z.read("SHA256SUMS").decode().split()==[sha(b),n]
+          (d/n).write_bytes(b)
+          with zipfile.ZipFile(d/n) as z:
+              assert z.testzip() is None
+              assert "META-HMGAPI/signature" in z.namelist()
+              m=json.loads(z.read("mod.json"))
+              assert m==json.loads(Path("HMG-IconDump/mod.json").read_text())
+              assert m["id"]=="firmware-dumper" and m["version"]=="1.2.0"
+              assert json.loads(z.read("settings.json"))==json.loads(Path("HMG-IconDump/settings.json").read_text())
+          member="HMGAPI/updates/"+n
+          with zipfile.ZipFile(d/usb,"w",zipfile.ZIP_STORED) as z: z.write(d/n,member)
+          with zipfile.ZipFile(d/usb) as z: assert z.testzip() is None and z.namelist()==[member] and z.read(member)==b
+          manifest=json.loads(Path("Spark-Manifest.json").read_text())
+          assert {"assetPattern":n,"format":"standalone","packages":["firmware-dumper"]} in manifest["distribution"]
+          assert {"assetPattern":usb,"format":"wrapper","packages":["firmware-dumper"],"members":[{"package":"firmware-dumper","path":member}]} in manifest["distribution"]
+          assert set(manifest["packages"][0]["conflicts"])==set(m["conflicts"])
+          (d/"SHA256SUMS").write_text("".join(f"{sha((d/name).read_bytes())}  {name}\n" for name in sorted([n,usb])))
+          (d/"BUILD-PROVENANCE.txt").write_text(
+              f"source_commit={os.environ['SIGNED_SOURCE']}\n"
+              f"signing_run={os.environ['SIGNED_RUN']}\n"
+              f"artifact_id={os.environ['ARTIFACT_ID']}\n"
+              f"artifact_sha256={os.environ['ARTIFACT_SHA256']}\n"
+              f"standalone_sha256={os.environ['PACKAGE_SHA256']}\n"
+              "sdk_commit=03e6f251f9abb61b140ee46b4a29876ebd1de541\n"
+              "verification=original successful permanent signing and pinned artifact digest\n")
+          PY
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish testing prerelease
+        run: |
+          set -euo pipefail
+          gh release create v1.2.0 dist/*.zip dist/SHA256SUMS dist/BUILD-PROVENANCE.txt --target "$GITHUB_SHA" --title "Firmware Dumper 1.2.0" --notes-file docs/PUBLIC-RELEASE-1.2.0.md --prerelease --latest=false

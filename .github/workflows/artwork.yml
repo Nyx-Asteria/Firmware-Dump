@@ -1,0 +1,22 @@
+name: Render package artwork
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["artwork/render.py"]
+permissions:
+  contents: write
+jobs:
+  render:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y python3-pil fonts-dejavu-core
+      - run: /usr/bin/python3 artwork/render.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artwork/icon.png artwork/tile.png
+          git diff --cached --quiet || git commit -m "Render approved Firmware Dumper artwork"
+          git push origin HEAD:main

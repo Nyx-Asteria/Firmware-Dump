@@ -1,31 +1,37 @@
 {
-  "id": "hmg-icondump",
-  "name": "HMG-IconDump",
-  "version": "1.0.0-rc.1",
-  "hmgapi": ">=1.1.0-rc.3",
+  "id": "firmware-dumper",
+  "name": "Firmware Dumper",
+  "version": "1.2.0",
+  "hmgapi": ">=1.1.0",
   "authors": [
     "Nyx-Asteria"
   ],
   "license": "MIT",
-  "description": "Read-only launcher icon collector and experimental menu icon selector",
+  "description": "Opt-in read-only K5 USA firmware, OEM launcher drawable and isolated private resource collection with verified USB export.",
   "services": [
     {
-      "name": "launcher-dump",
-      "jar": "launcher-dump.jar",
+      "name": "firmware-dump",
+      "jar": "firmware-dump.jar",
       "class": "dev.hmg.icondump.IconDump",
       "user": "system",
       "start": "android",
-      "restart": false
+      "restart": true
     }
   ],
   "usb": [
-    "HMGAPI/IconDump"
+    "HMGAPI/FirmwareDumper"
   ],
-  "hooks": {
-    "jar": "hooks.jar",
-    "entry": "dev.hmg.icondump.LauncherIconHook",
-    "points": {
-      "launcher.menu_entry.new": "change"
+  "live": true,
+  "system": [
+    {
+      "model": [
+        "DL322"
+      ],
+      "region": "USA"
     }
-  }
+  ],
+  "conflicts": [
+    "hmg-k5-firmware-dump",
+    "hmg-icon-dump"
+  ]
 }

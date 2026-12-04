@@ -1,0 +1,29 @@
+name: Firmware collection planning tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  planner:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - run: python3 tools/plan_collection.py manifests/k5-initial.json --build DL322.USA.0000.V015.012.260507
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          mkdir -p out/copy
+          python3 tools/generate_runtime_manifest.py manifests/k5-initial.json out/BundledManifest.java
+          javac --release 8 -d out/copy HMG-IconDump/service-src/dev/hmg/icondump/VerifiedCopy.java HMG-IconDump/service-src/dev/hmg/icondump/UsbMount.java HMG-IconDump/service-src/dev/hmg/icondump/CollectionManifest.java out/BundledManifest.java HMG-IconDump/service-src/dev/hmg/icondump/MenuPackage.java tests/MenuPackageTest.java tests/CollectionManifestTest.java tests/VerifiedCopyTest.java tests/UsbMountTest.java HMG-IconDump/service-src/dev/hmg/icondump/FirmwareResources.java tests/FirmwareResourcesTest.java HMG-IconDump/service-src/dev/hmg/icondump/UiFonts.java tests/UiFontsTest.java HMG-IconDump/service-src/dev/hmg/icondump/DumpRequest.java HMG-IconDump/service-src/dev/hmg/icondump/IconCatalog.java tests/IconExportTest.java
+          java -cp out/copy dev.hmg.icondump.VerifiedCopyTest
+          java -cp out/copy dev.hmg.icondump.UsbMountTest
+          java -cp out/copy dev.hmg.icondump.CollectionManifestTest
+          java -cp out/copy dev.hmg.icondump.MenuPackageTest
+          java -cp out/copy dev.hmg.icondump.FirmwareResourcesTest
+          java -cp out/copy dev.hmg.icondump.UiFontsTest
+          java -cp out/copy dev.hmg.icondump.IconExportTest

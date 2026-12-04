@@ -1,0 +1,434 @@
+{
+  "schema": 1,
+  "profile": "DL322-USA",
+  "baseline": "DL322.USA.0000.V015.012.260507",
+  "targets": [
+    {
+      "path": "/data/data/com.mnsoft.navi/BIN/libExSLNavi.so",
+      "purpose": "existing exact stock navigation binary exception"
+    },
+    {
+      "path": "/system/app/HKMC_Climate.apk",
+      "purpose": "companion compatibility candidate; existence unverified"
+    },
+    {
+      "path": "/system/app/HKMC_Climate.odex",
+      "purpose": "companion compatibility candidate; existence unverified"
+    },
+    {
+      "path": "/system/app/HKMC_DiPO.apk",
+      "purpose": "projection interfaces",
+      "archived": {
+        "bytes": 1038803,
+        "sha256": "fbcb27aabea6c2e6bbb5f62139fe160816e4a57f496961dce5545919ee843c79"
+      }
+    },
+    {
+      "path": "/system/app/HKMC_DiPO.odex",
+      "purpose": "projection interfaces",
+      "archived": {
+        "bytes": 919792,
+        "sha256": "b668aa9967bcf15dbae8ae60d065c0fa02b68dfec6aa5d627ca2634ddb5ababb"
+      }
+    },
+    {
+      "path": "/system/app/HKMC_MediaGate.apk",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 975580,
+        "sha256": "81c06bd3ef7f1aba0ebc68311a6cf82b0f5225627c98d3a98f95031dd5f22c75"
+      }
+    },
+    {
+      "path": "/system/app/HKMC_MediaGate.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 234136,
+        "sha256": "f583ebded7c4f3c61d0d16aad3451fc061c46865aa8d542e48c3d7c0ee4f9bae"
+      }
+    },
+    {
+      "path": "/system/app/HKMC_RadioNA.apk",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 2060557,
+        "sha256": "ea7c7c8d36c7cdbaac6359c54ba768dbfe1fc1c42389c832292bdf71ecbad9c6"
+      }
+    },
+    {
+      "path": "/system/app/HKMC_RadioNA.odex",
+      "purpose": "radio services",
+      "archived": {
+        "bytes": 4001080,
+        "sha256": "379c3726a4ce1e6717333823640aba8dc144d5a70d5a752a9c1b38c241b64842"
+      }
+    },
+    {
+      "path": "/system/app/HKMC_iAP2Server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/HKMC_iAP2Server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/IAP2Server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/IAP2Server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/Iap2Server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/Iap2Server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/Iap2ServerApp.apk",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 26624,
+        "sha256": "60c00072d4535da6cb9b0267d8a6dd725427ba44fb40c469976e43bfb2715c25"
+      }
+    },
+    {
+      "path": "/system/app/Iap2ServerApp.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 331904,
+        "sha256": "f3dfcfa8f89a26c6eeb8381faa607de5c8161f55ed7133015e355379c54feb9d"
+      }
+    },
+    {
+      "path": "/system/app/Launcher_WP3.apk",
+      "purpose": "companion compatibility candidate; existence unverified"
+    },
+    {
+      "path": "/system/app/Launcher_WP3.odex",
+      "purpose": "HMG-API launcher compatibility"
+    },
+    {
+      "path": "/system/app/Mobis_SystemPopup.apk",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 78762,
+        "sha256": "1f4bffdb3fdc1d21ed41245ab7b1e6f0e5d15a79ab3391235068bc755d08c97f"
+      }
+    },
+    {
+      "path": "/system/app/Mobis_SystemPopup.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 41008,
+        "sha256": "557da1c050a30afb4b50db4f75021c61f6be20d35550d2f85899d7c7c4860b77"
+      }
+    },
+    {
+      "path": "/system/app/RightScreenHome.apk",
+      "purpose": "companion compatibility candidate; existence unverified"
+    },
+    {
+      "path": "/system/app/RightScreenHome.odex",
+      "purpose": "SSB compatibility"
+    },
+    {
+      "path": "/system/app/WelcomeGoodbye.apk",
+      "purpose": "companion compatibility candidate; existence unverified"
+    },
+    {
+      "path": "/system/app/iap2server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/app/iap2server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/etc/audio_effects.conf",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 5491,
+        "sha256": "5dd180672528ae23a014daf3eabd2217a442a383b5d491aad8c7dd7552a00dfd"
+      }
+    },
+    {
+      "path": "/system/etc/audio_policy.conf",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 4209,
+        "sha256": "593f6a3ffaa83934e1dc66d7ce83b0599dab5b3f4832fa5b8300b96ca49565e3"
+      }
+    },
+    {
+      "path": "/system/etc/fallback_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/etc/fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/etc/system_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/etc/vendor_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/framework/automotive-service.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 313,
+        "sha256": "7c6e11ef31d6b2ced7094696f1ddedb103e192cc67cf7ed5f13a9f26069fa437"
+      }
+    },
+    {
+      "path": "/system/framework/automotive-service.odex",
+      "purpose": "vehicle services",
+      "archived": {
+        "bytes": 4921208,
+        "sha256": "ed3814199d50e6aa48b95fb10024e85a6646da789bbdac4afbe01ff657e8bcd5"
+      }
+    },
+    {
+      "path": "/system/framework/automotive.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 313,
+        "sha256": "28f21a0984442cbbecb26abdb02145477df0cb023bb5fbe55f5d48666f3dd882"
+      }
+    },
+    {
+      "path": "/system/framework/automotive.odex",
+      "purpose": "vehicle service interface",
+      "archived": {
+        "bytes": 5322224,
+        "sha256": "4d0000635b140e43944e2b5c28fa7dfdba296914ec8df2807af2dcfd064c09cb"
+      }
+    },
+    {
+      "path": "/system/framework/com.hkmc.ext.hcan.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 313,
+        "sha256": "a2058c7b0287b6aa1926513b96f59b3cd21ebe2d15cbcfa4e926a2f161e836db"
+      }
+    },
+    {
+      "path": "/system/framework/com.hkmc.ext.hcan.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 216720,
+        "sha256": "ad1e6aaa80110cace0a00f2d81aa85508c9f828d70135b8baca61138403d4380"
+      }
+    },
+    {
+      "path": "/system/framework/framework-res.apk",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/system/framework/framework.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 17706,
+        "sha256": "1488461bb40d2463857565653337b9e18876cec49bed93d088008a6dd4bbcd12"
+      }
+    },
+    {
+      "path": "/system/framework/framework.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 10473720,
+        "sha256": "739c48b55bb101ddba8520671b46e783e675bf4091345bd82b67aa0f3675d2ce"
+      }
+    },
+    {
+      "path": "/system/framework/framework2.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 313,
+        "sha256": "4bbaf22cbf743fef5cc52ac5d85705803785830ddfebc29677cb09c3fac4e018"
+      }
+    },
+    {
+      "path": "/system/framework/framework2.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 1920872,
+        "sha256": "92930f5b08ada7fb0faf7722b8e5ddb8f53731615560a19c588ba57b1a694529"
+      }
+    },
+    {
+      "path": "/system/framework/media_cmd.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 313,
+        "sha256": "8f66dea4a9a936d934c3d345ee3644cf4a1709c46589c82720af69a5c98b7b9e"
+      }
+    },
+    {
+      "path": "/system/framework/media_cmd.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 9112,
+        "sha256": "1f60d485b73233b8c2fc932e416225b50b0dd87c90263e9227d1158df35e4c1c"
+      }
+    },
+    {
+      "path": "/system/framework/services.jar",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 313,
+        "sha256": "57cd781a5124dfe46b2f1ba6efaab3e9cdbe4bbd7532abd672cb31a67d8d08ac"
+      }
+    },
+    {
+      "path": "/system/framework/services.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 3959856,
+        "sha256": "1a28ca1dd37787a8a231a236b3493c94d83508f62c1a1b27b55e4ae537f4f17e"
+      }
+    },
+    {
+      "path": "/system/lib/hw/audio.a2dp.default.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 21828,
+        "sha256": "679236c5c64ad30fbaf7db233e1510cb3c351a0b37a49c5162092c1c002333cf"
+      }
+    },
+    {
+      "path": "/system/lib/hw/audio.primary.default.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 9408,
+        "sha256": "2247965fac6d0a36117fda83d437702af3fc2d6ce7cb5be5a37b5ea0aa25e22f"
+      }
+    },
+    {
+      "path": "/system/lib/hw/audio.primary.tcc897x.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 63376,
+        "sha256": "d9890f7d3f0885c4e118ac5cc08acece3a5f55ed829d1fdf52fe8ed0e14c1160"
+      }
+    },
+    {
+      "path": "/system/lib/hw/audio.usb.default.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 5352,
+        "sha256": "5b3024501bccbb019c512ce054bedb6f1c5d623c363673a508141c4f14922810"
+      }
+    },
+    {
+      "path": "/system/lib/hw/audio_policy.default.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 79356,
+        "sha256": "2b925a63fe996165e89ecd42a7b0d2e2e8f58777b92a5b0913805b8726f53c03"
+      }
+    },
+    {
+      "path": "/system/lib/libCarPlayCore.so",
+      "purpose": "receiver compatibility",
+      "archived": {
+        "bytes": 128952,
+        "sha256": "be6e99ebeae77864ccb58521ae235f321025d45b1f6694ddab3baed9c09dbfc9"
+      }
+    },
+    {
+      "path": "/system/lib/libExSLNavi.so",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/lib/libaudioflinger.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 429596,
+        "sha256": "cdb3132d75839c0ce3941733b62da65d891f61c18e21e9976d5286d4e04ed874"
+      }
+    },
+    {
+      "path": "/system/lib/libautoreceiver_infobank.so",
+      "purpose": "companion compatibility candidate; existence unverified"
+    },
+    {
+      "path": "/system/lib/libiap2session.so",
+      "purpose": "iAP2 compatibility",
+      "archived": {
+        "bytes": 214252,
+        "sha256": "910d59d4c1e892f0955e6033bbb45f6caf1ea24aa404d2371ef4178d5c1617e2"
+      }
+    },
+    {
+      "path": "/system/lib/libmedia.so",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 591148,
+        "sha256": "7b8639499856785ab0b0d40a3cd3d923793e6651667aadb80e6a7ff5186b7dd1"
+      }
+    },
+    {
+      "path": "/system/priv-app/IAP2Server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/IAP2Server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/Iap2Server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/Iap2Server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/SystemUI.apk",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 11696737,
+        "sha256": "e10f76c7f5a6e368a17643fc62db7d5bc9c2bd71f7d0026287642466121dfc3a"
+      }
+    },
+    {
+      "path": "/system/priv-app/SystemUI.odex",
+      "purpose": "reviewed firmware baseline",
+      "archived": {
+        "bytes": 786432,
+        "sha256": "197bf576ca4bc6ca9fa20b15dc6332d0622c84fb5b5dd68c0ecaeac7bd34969a"
+      }
+    },
+    {
+      "path": "/system/priv-app/iap2server.apk",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/system/priv-app/iap2server.odex",
+      "purpose": "legacy navigation/iAP2 candidate"
+    },
+    {
+      "path": "/vendor/etc/fallback_fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    },
+    {
+      "path": "/vendor/etc/fonts.xml",
+      "purpose": "Comfort OEM UI framework or font configuration; exact candidate, existence unverified"
+    }
+  ],
+  "unresolved": [
+    {
+      "package": "com.hkmc.system.app.engineering",
+      "purpose": "menu activity manifest and implementation; resolve exact OEM APK/ODEX paths before collection"
+    }
+  ],
+  "evidence_note": "Archive bytes verified; project baseline asserted by owner context, not by archive inventory. Runtime skip requires exact product and matching local SHA-256 and size."
+}

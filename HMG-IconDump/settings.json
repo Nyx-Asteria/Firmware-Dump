@@ -2,32 +2,28 @@
   "version": 1,
   "settings": [
     {
-      "key": "enable_icon_experiment",
+      "key": "dump_now",
       "type": "toggle",
-      "title": "Enable experimental launcher icon substitution",
+      "title": "Dump firmware now",
+      "description": "Insert USB; switch OFF, wait five seconds, then ON to request one firmware capture. No automatic capture on startup or USB insertion. OFF cancels a pending request.",
       "default": false,
-      "apply": "restart"
+      "apply": "live"
     },
     {
-      "key": "icon_mode",
-      "type": "select",
-      "title": "Launcher icon mode",
-      "default": "stock",
-      "options": [
-        {
-          "value": "stock",
-          "label": "Stock"
-        },
-        {
-          "value": "hyundai",
-          "label": "Hyundai"
-        },
-        {
-          "value": "kia",
-          "label": "Kia"
-        }
-      ],
-      "apply": "restart"
+      "key": "dump_icons",
+      "type": "toggle",
+      "title": "Dump launcher icons",
+      "description": "Insert USB; switch OFF, wait five seconds, then ON to render all available OEM launcher drawables, including disabled icons and aliases, to a separate icon-capture folder. No firmware capture. OFF cancels a pending request.",
+      "default": false,
+      "apply": "live"
+    },
+    {
+      "key": "export_private_firmware_resources",
+      "type": "toggle",
+      "title": "Export private firmware resources",
+      "description": "Sensitive firmware research files, not encrypted on USB. Insert your private USB, switch OFF then ON while service is running. One export per request; OFF cancels pending work. Keep this separate folder offline; never share with logs or dumps.",
+      "default": false,
+      "apply": "live"
     }
   ]
 }
