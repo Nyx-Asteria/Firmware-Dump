@@ -27,17 +27,23 @@ def chip():
         rr((p,202,p+12,237),3,255)
         rr((19,p,54,p+12),3,255)
         rr((202,p,237,p+12),3,255)
+    pins=gradient(mask.size,[(0,(211,161,54)),(.55,(175,119,22)),(1,(132,85,14))]).convert("RGBA")
+    pins.putalpha(mask)
+    mask=Image.new("L",mask.size)
+    d=ImageDraw.Draw(mask)
     rr((43,43,213,213),24,255)
     d.polygon([(x*S,y*S) for x,y in [(116,76),(140,76),(140,128),(168,128),(128,168),(88,128),(116,128)]],fill=0)
     d.rectangle((85*S,179*S,171*S,190*S),fill=0)
-    im=gradient(mask.size,[(0,(247,216,139)),(.55,(201,161,77)),(1,(166,123,48))]).convert("RGBA")
+    im=gradient(mask.size,[(0,(248,222,165)),(.55,(217,185,119)),(1,(184,145,76))]).convert("RGBA")
     im.putalpha(mask)
-    return im
+    pins.alpha_composite(im)
+    return pins
 g=chip()
 g.resize((256,256),Image.Resampling.LANCZOS).save(root/"icon.png")
 tile=gradient((600*S,200*S),[(0,(44,43,39)),(1,(21,22,24))]).convert("RGBA")
 tile.alpha_composite(g.resize((156*S,156*S),Image.Resampling.LANCZOS),(22*S,22*S))
 d=ImageDraw.Draw(tile)
+d.rectangle((0,0,600*S-1,6*S-1),fill="#C9A14D")
 font_path="/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 for word, y, size, color, tracking in [
     ("FIRMWARE",87,45,"#F1D49A",1),("DUMPER",143,52,"#F5F1E8",3)]:
