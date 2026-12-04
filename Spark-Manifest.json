@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/Nyx-Asteria/Firmware-Dump",
+  "packages": [
+    {
+      "id": "firmware-dumper",
+      "internalId": "firmware-dumper",
+      "name": "Firmware Dumper",
+      "author": "Nyx-Asteria",
+      "description": "Read-only collection of firmware, OEM UI resources and fonts from supported Kia K5 USA head units, with verified incremental USB export.",
+      "conflicts": [
+        "hmg-k5-firmware-dump",
+        "hmg-icon-dump"
+      ],
+      "icon": "artwork/icon.png",
+      "tile": "artwork/tile.png",
+      "previews": []
+    }
+  ],
+  "distribution": [
+    {
+      "assetPattern": "firmware-dumper-1.0.1.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    }
+  ]
+}

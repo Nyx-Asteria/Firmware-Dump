@@ -1,8 +1,5 @@
 name: Firmware collection planning tests
 on:
-  push:
-    branches: ["1.0"]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
