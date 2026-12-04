@@ -45,12 +45,19 @@ tile.alpha_composite(g.resize((156*S,156*S),Image.Resampling.LANCZOS),(22*S,22*S
 d=ImageDraw.Draw(tile)
 d.rectangle((0,0,600*S-1,6*S-1),fill="#C9A14D")
 font_path="/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+text_layer=Image.new("RGBA",tile.size)
+td=ImageDraw.Draw(text_layer)
 for word, y, size, color, tracking in [
     ("FIRMWARE",87,45,"#F1D49A",1),("DUMPER",143,52,"#F5F1E8",3)]:
     font=ImageFont.truetype(font_path,size*S)
     x=227*S
     for ch in word:
-        d.text((x,y*S),ch,font=font,anchor="lm",fill=color)
-        x+=d.textlength(ch,font=font)+tracking*S
+        td.text((x,y*S),ch,font=font,anchor="lm",fill=color)
+        x+=td.textlength(ch,font=font)+tracking*S
     assert x < 590*S
+bounds=text_layer.getbbox()
+assert bounds is not None
+block=text_layer.crop(bounds)
+# Center actual visible lettering on the chip centerline, not font metrics.
+tile.alpha_composite(block,(bounds[0],(tile.height-block.height)//2))
 tile.resize((600,200),Image.Resampling.LANCZOS).convert("RGB").save(root/"tile.png")
