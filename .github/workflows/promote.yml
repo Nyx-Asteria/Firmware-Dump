@@ -1,9 +1,6 @@
 name: Promote verified Firmware Dumper 1.2.0
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['docs/release-requests/v1.2.0.txt']
 permissions:
   contents: write
   actions: read
@@ -31,7 +28,6 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$SIGNED_SOURCE"
           git diff --exit-code "$SIGNED_SOURCE" HEAD -- . ':(exclude).github/workflows/**' ':(exclude)artwork/**' ':(exclude)README.md' ':(exclude)HANDOFF.md' ':(exclude)SIGNING_HANDOFF.md' ':(exclude)Spark-Manifest.json' ':(exclude)docs/PUBLIC-RELEASE-1.2.0.md' ':(exclude)docs/release-requests/v1.2.0.txt'
-          if [ "$GITHUB_EVENT_NAME" = push ]; then grep -Fx 'publish=v1.2.0-testing-prerelease' docs/release-requests/v1.2.0.txt; fi
           if gh release view v1.2.0 >/dev/null 2>&1; then echo "Release already exists"; exit 1; fi
           tags=$(git ls-remote --tags origin refs/tags/v1.2.0)
           test -z "$tags"
