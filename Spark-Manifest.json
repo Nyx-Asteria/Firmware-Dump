@@ -24,6 +24,19 @@
       "packages": [
         "firmware-dumper"
       ]
+    },
+    {
+      "assetPattern": "firmware-dumper-1.0.1-hmgapi-usb.zip",
+      "format": "wrapper",
+      "packages": [
+        "firmware-dumper"
+      ],
+      "members": [
+        {
+          "package": "firmware-dumper",
+          "path": "HMGAPI/updates/firmware-dumper-1.0.1.zip"
+        }
+      ]
     }
   ]
 }

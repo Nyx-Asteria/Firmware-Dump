@@ -6,7 +6,7 @@ Read-only K5 USA firmware collector, successor to HMG-IconDump. ID firmware-dump
 
 Exact reviewed manifest, full product match and local SHA-256/size for incremental exclusions, new recognized firmware collects approved baseline, verified USB readback, mount continuity and bounded retries. Exact stock engineering package path query adds APK and adjacent ODEX when available; no other package discovery. Only private-data exception is the exact stock navigation engine binary. Keep proprietary files private. Inaccessible files and unresolved package lookup recorded; actual device behavior pending. Legacy opt-in Ultra diagnostic export retained until replacement validated. No new firmware compatibility claim.
 
-See [SIGNING_HANDOFF.md](SIGNING_HANDOFF.md) and [HANDOFF.md](HANDOFF.md). No public release yet.
+See [SIGNING_HANDOFF.md](SIGNING_HANDOFF.md) and [HANDOFF.md](HANDOFF.md). See [Releases](https://github.com/Nyx-Asteria/Firmware-Dump/releases) for permanently signed testing candidates. In SPARK, select Latest Prerelease. Vehicle acceptance remains pending.
 
 ## SPARK support
 

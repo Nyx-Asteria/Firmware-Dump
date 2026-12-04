@@ -1,0 +1,143 @@
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    branches: ['1.0']
+    paths: ['docs/release-requests/v1.0.1.txt']
+permissions:
+  contents: write
+concurrency:
+  group: firmware-dumper-release
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/1.0'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify release eligibility and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, struct
+          from pathlib import Path
+          m=json.loads(Path("HMG-IconDump/mod.json").read_text())
+          v=m["version"]
+          assert m["id"]=="firmware-dumper" and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",v)
+          s=json.loads(Path("Spark-Manifest.json").read_text())
+          assert s["repository"]=="https://github.com/"+os.environ["GITHUB_REPOSITORY"]
+          p,=s["packages"]
+          assert p["id"]==p["internalId"]==m["id"]
+          assert set(p["conflicts"])==set(m["conflicts"])
+          n=f"firmware-dumper-{v}.zip"
+          assert {"assetPattern":n,"format":"standalone","packages":[m["id"]]} in s["distribution"]
+          assert {"assetPattern":f"firmware-dumper-{v}-hmgapi-usb.zip","format":"wrapper","packages":[m["id"]],"members":[{"package":m["id"],"path":"HMGAPI/updates/"+n}]} in s["distribution"]
+          for key, wh in [("icon",(256,256)),("tile",(600,200))]:
+              b=Path(p[key]).read_bytes()
+              assert b[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",b[16:24])==wh
+          assert Path(f"docs/PUBLIC-RELEASE-{v}.md").is_file()
+          if os.environ["GITHUB_EVENT_NAME"]=="push":
+              assert v=="1.0.1"
+              assert Path("docs/release-requests/v1.0.1.txt").read_text().strip()=="publish=v1.0.1-testing-prerelease"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write(f"RELEASE_VERSION={v}\n")
+          PY
+          version=$(python3 -c 'import json;print(json.load(open("HMG-IconDump/mod.json"))["version"])')
+          if gh release view "v$version" >/dev/null 2>&1; then echo "Release already exists"; exit 1; fi
+          tags=$(git ls-remote --tags origin "refs/tags/v$version")
+          test -z "$tags"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Open-HMG/HMG-API
+          ref: 03e6f251f9abb61b140ee46b4a29876ebd1de541
+          path: .hmgapi
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build SDK and test
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -yq clang lld zip unzip mksh
+          (cd .hmgapi && ./build.sh sdk)
+          mkdir -p "$RUNNER_TEMP/sdk" out/build
+          unzip -q .hmgapi/out/dist/hmgapi-mod-sdk-*.zip -d "$RUNNER_TEMP/sdk"
+          export HMGAPI_SDK="$RUNNER_TEMP/sdk"
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          python3 "$HMGAPI_SDK/bin/check-points.py" HMG-IconDump --repo Open-HMG/HMG-API
+          HMGAPI_MOD_BUILD="$PWD/out/build" sh HMG-IconDump/test.sh
+      - name: Sign and verify
+        env:
+          MOD_KEY: ${{ secrets.MOD_KEY }}
+          MOD_KEY_PUB: ${{ secrets.MOD_KEY_PUB }}
+          EXPECTED_AUTHOR_UUID: ${{ vars.NCPU_SIGNER_UUID }}
+        run: |
+          set -euo pipefail
+          test -n "$MOD_KEY" && test -n "$MOD_KEY_PUB" && test -n "$EXPECTED_AUTHOR_UUID"
+          test "$EXPECTED_AUTHOR_UUID" = "e3d2f300-2896-8a8b-ad51-107fa116267d"
+          umask 077
+          k="$RUNNER_TEMP/fw-keys"
+          mkdir -p "$k"
+          printf '%s' "$MOD_KEY" | base64 -d > "$k/author.key"
+          printf '%s' "$MOD_KEY_PUB" | base64 -d > "$k/author.key.pub"
+          unset MOD_KEY MOD_KEY_PUB
+          sdk="$RUNNER_TEMP/sdk"
+          test "$(java -cp "$sdk/lib/hmgapi-engine.jar" hmgapi.engine.Signing uuid "$k/author.key.pub")" = "$EXPECTED_AUTHOR_UUID"
+          umask 022
+          sh "$sdk/bin/mkmodpkg.sh" HMG-IconDump "$k/author.key"
+          mkdir -p out/verify dist
+          unzip -q out/packages/firmware-dumper-$RELEASE_VERSION.zip -d out/verify
+          java -cp "$sdk/lib/hmgapi-engine.jar" hmgapi.engine.Signing verify out/verify "$EXPECTED_AUTHOR_UUID"
+          cp out/packages/firmware-dumper-$RELEASE_VERSION.zip dist/
+      - name: Remove key files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/fw-keys"
+      - name: Verify distribution and create USB wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          v=os.environ["RELEASE_VERSION"]
+          d=Path("dist")
+          n=f"firmware-dumper-{v}.zip"
+          usb=f"firmware-dumper-{v}-hmgapi-usb.zip"
+          with zipfile.ZipFile(d/n) as z:
+              assert z.testzip() is None
+              m=json.loads(z.read("mod.json"))
+              assert m["id"]=="firmware-dumper" and m["version"]==v
+              assert m==json.loads(Path("HMG-IconDump/mod.json").read_text())
+          member="HMGAPI/updates/"+n
+          with zipfile.ZipFile(d/usb,"w",zipfile.ZIP_STORED) as z: z.write(d/n,member)
+          with zipfile.ZipFile(d/usb) as z:
+              assert z.testzip() is None and z.namelist()==[member]
+              assert z.read(member)==(d/n).read_bytes()
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          (d/"SHA256SUMS").write_text("".join(f"{sha(d/name)}  {name}\n" for name in sorted([n,usb])))
+          (d/"BUILD-PROVENANCE.txt").write_text(
+              f"source_commit={os.environ['GITHUB_SHA']}\n"
+              f"signing_run={os.environ['GITHUB_RUN_ID']}\n"
+              "sdk_commit=03e6f251f9abb61b140ee46b4a29876ebd1de541\n"
+              "author_uuid=e3d2f300-2896-8a8b-ad51-107fa116267d\n"
+              f"standalone_sha256={sha(d/n)}\n")
+          PY
+          (cd dist && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-dumper-SIGNED-RELEASE-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+      - name: Publish permanently signed testing prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "v$RELEASE_VERSION" dist/*.zip dist/SHA256SUMS dist/BUILD-PROVENANCE.txt \
+            --target "$GITHUB_SHA" --title "Firmware Dumper $RELEASE_VERSION" \
+            --notes-file "docs/PUBLIC-RELEASE-$RELEASE_VERSION.md" --prerelease --latest=false
