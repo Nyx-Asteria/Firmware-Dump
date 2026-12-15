@@ -8,8 +8,9 @@ import java.security.MessageDigest;
 final class VerifiedCopy {
     static final class Result {
         final long size;
-        final String sha256;
-        Result(long size, String sha256) { this.size=size; this.sha256=sha256; }
+        final String sha256, md5;
+        Result(long size, String sha256, String md5) { this.size=size; this.sha256=sha256; this.md5=md5; }
+        boolean matches(Result other) { return size==other.size && sha256.equals(other.sha256) && md5.equals(other.md5); }
     }
     static MessageDigest digest() { return new PortableSha256(); }
     static final class PortableSha256 extends MessageDigest {
@@ -50,18 +51,54 @@ final class VerifiedCopy {
             h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=z;
         }
     }
-    private static String hex(byte[] data) {
+    static MessageDigest md5Digest() { return new PortableMd5(); }
+    static final class PortableMd5 extends MessageDigest {
+        private static final int[] SHIFT={7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21};
+        private static final int[] K={
+            0xd76aa478,0xe8c7b756,0x242070db,0xc1bdceee,0xf57c0faf,0x4787c62a,0xa8304613,0xfd469501,
+            0x698098d8,0x8b44f7af,0xffff5bb1,0x895cd7be,0x6b901122,0xfd987193,0xa679438e,0x49b40821,
+            0xf61e2562,0xc040b340,0x265e5a51,0xe9b6c7aa,0xd62f105d,0x02441453,0xd8a1e681,0xe7d3fbc8,
+            0x21e1cde6,0xc33707d6,0xf4d50d87,0x455a14ed,0xa9e3e905,0xfcefa3f8,0x676f02d9,0x8d2a4c8a,
+            0xfffa3942,0x8771f681,0x6d9d6122,0xfde5380c,0xa4beea44,0x4bdecfa9,0xf6bb4b60,0xbebfbc70,
+            0x289b7ec6,0xeaa127fa,0xd4ef3085,0x04881d05,0xd9d4d039,0xe6db99e5,0x1fa27cf8,0xc4ac5665,
+            0xf4292244,0x432aff97,0xab9423a7,0xfc93a039,0x655b59c3,0x8f0ccc92,0xffeff47d,0x85845dd1,
+            0x6fa87e4f,0xfe2ce6e0,0xa3014314,0x4e0811a1,0xf7537e82,0xbd3af235,0x2ad7d2bb,0xeb86d391};
+        private final byte[] block=new byte[64];
+        private final int[] h=new int[4], w=new int[16];
+        private int used;
+        private long count;
+        PortableMd5(){super("MD5");engineReset();}
+        protected void engineReset(){h[0]=0x67452301;h[1]=0xefcdab89;h[2]=0x98badcfe;h[3]=0x10325476;used=0;count=0;}
+        protected void engineUpdate(byte b){block[used++]=b;count++;if(used==64){compress();used=0;}}
+        protected void engineUpdate(byte[] b,int off,int len){
+            if(off<0||len<0||off>b.length-len)throw new IndexOutOfBoundsException();
+            while(len>0){int n=Math.min(len,64-used);System.arraycopy(b,off,block,used,n);used+=n;count+=n;off+=n;len-=n;if(used==64){compress();used=0;}}
+        }
+        protected byte[] engineDigest(){
+            long bits=count*8;engineUpdate((byte)0x80);while(used!=56)engineUpdate((byte)0);
+            for(int i=0;i<8;i++)engineUpdate((byte)(bits>>>(8*i)));
+            byte[] out=new byte[16];for(int i=0;i<4;i++)for(int j=0;j<4;j++)out[4*i+j]=(byte)(h[i]>>>(8*j));engineReset();return out;
+        }
+        private void compress(){
+            for(int i=0;i<16;i++){int j=4*i;w[i]=(block[j]&255)|((block[j+1]&255)<<8)|((block[j+2]&255)<<16)|((block[j+3]&255)<<24);}
+            int a=h[0],b=h[1],c=h[2],d=h[3];
+            for(int i=0;i<64;i++){int f,g;if(i<16){f=(b&c)|(~b&d);g=i;}else if(i<32){f=(d&b)|(~d&c);g=(5*i+1)%16;}else if(i<48){f=b^c^d;g=(3*i+5)%16;}else{f=c^(b|~d);g=(7*i)%16;}
+                int tmp=d;d=c;c=b;b+=Integer.rotateLeft(a+f+K[i]+w[g],SHIFT[(i/16)*4+i%4]);a=tmp;}
+            h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;
+        }
+    }
+    static String hex(byte[] data) {
         StringBuilder s=new StringBuilder(data.length*2);
         for(byte b:data) { int n=b&255; s.append(Character.forDigit(n>>>4,16)); s.append(Character.forDigit(n&15,16)); }
         return s.toString();
     }
     static Result hash(File file) throws IOException {
-        MessageDigest d=digest(); long size=0;
+        MessageDigest d=digest(), m=md5Digest(); long size=0;
         try(InputStream in=new FileInputStream(file)) {
             byte[] buf=new byte[65536]; int n;
-            while((n=in.read(buf))!=-1) { d.update(buf,0,n); size+=n; }
+            while((n=in.read(buf))!=-1) { d.update(buf,0,n); m.update(buf,0,n); size+=n; }
         }
-        return new Result(size,hex(d.digest()));
+        return new Result(size,hex(d.digest()),hex(m.digest()));
     }
     static Result copy(File source, File target) throws IOException { return copy(source,target,null); }
     static void check(UsbMount mount) throws IOException { if(mount!=null)mount.check(); }
@@ -72,29 +109,29 @@ final class VerifiedCopy {
         if(!source.isFile() || !source.canRead()) throw new IOException("source unavailable");
         long expected=source.length(), modified=source.lastModified(), count=0;
         if(expected<=0) throw new IOException("empty source");
-        MessageDigest d=digest(); boolean published=false, created=false;
+        MessageDigest d=digest(), m=md5Digest(); boolean published=false, created=false;
         try {
             check(mount);
             if(!partial.createNewFile()) throw new IOException("partial collision");
             created=true;
             try(InputStream in=new FileInputStream(source);FileOutputStream out=new FileOutputStream(partial)) {
                 byte[] buf=new byte[65536];int n;
-                while((n=in.read(buf))!=-1) { check(mount); out.write(buf,0,n); d.update(buf,0,n); count+=n; }
+                while((n=in.read(buf))!=-1) { check(mount); out.write(buf,0,n); d.update(buf,0,n); m.update(buf,0,n); count+=n; }
                 out.getFD().sync();
             }
-            String sha=hex(d.digest());
+            String sha=hex(d.digest()), md5=hex(m.digest());
             if(count!=expected || source.length()!=expected || source.lastModified()!=modified)
                 throw new IOException("source changed during copy");
             check(mount);
             Result readback=hash(partial);
             check(mount);
-            if(readback.size!=count || !sha.equals(readback.sha256))
+            if(!new Result(count,sha,md5).matches(readback))
                 throw new IOException("USB readback mismatch");
             if(target.exists() || !partial.renameTo(target)) throw new IOException("publish failed");
             published=true;
             check(mount);
             if(target.length()!=count) throw new IOException("published size mismatch");
-            return new Result(count,sha);
+            return new Result(count,sha,md5);
         } catch(IOException | RuntimeException e) {
             if(published && (mount==null || mount.valid())) target.delete();
             throw e;
