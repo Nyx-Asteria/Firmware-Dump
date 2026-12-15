@@ -80,63 +80,73 @@
   ],
   "distribution": [
     {
-      "assetPattern": "firmware-dumper-1.0.1.zip",
+      "assetPattern": "firmware-dumper-*0.zip",
       "format": "standalone",
       "packages": [
         "firmware-dumper"
       ]
     },
     {
-      "assetPattern": "firmware-dumper-1.0.1-hmgapi-usb.zip",
-      "format": "wrapper",
-      "packages": [
-        "firmware-dumper"
-      ],
-      "members": [
-        {
-          "package": "firmware-dumper",
-          "path": "HMGAPI/updates/firmware-dumper-1.0.1.zip"
-        }
-      ]
-    },
-    {
-      "assetPattern": "firmware-dumper-1.2.0.zip",
+      "assetPattern": "firmware-dumper-*1.zip",
       "format": "standalone",
       "packages": [
         "firmware-dumper"
       ]
     },
     {
-      "assetPattern": "firmware-dumper-1.2.0-hmgapi-usb.zip",
-      "format": "wrapper",
-      "packages": [
-        "firmware-dumper"
-      ],
-      "members": [
-        {
-          "package": "firmware-dumper",
-          "path": "HMGAPI/updates/firmware-dumper-1.2.0.zip"
-        }
-      ]
-    },
-    {
-      "assetPattern": "firmware-dumper-1.2.1.zip",
+      "assetPattern": "firmware-dumper-*2.zip",
       "format": "standalone",
       "packages": [
         "firmware-dumper"
       ]
     },
     {
-      "assetPattern": "firmware-dumper-1.2.1-hmgapi-usb.zip",
-      "format": "wrapper",
+      "assetPattern": "firmware-dumper-*3.zip",
+      "format": "standalone",
       "packages": [
         "firmware-dumper"
-      ],
-      "members": [
-        {
-          "package": "firmware-dumper",
-          "path": "HMGAPI/updates/firmware-dumper-1.2.1.zip"
-        }
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-*4.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-*5.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-*6.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-*7.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-*8.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-*9.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
       ]
     }
   ],
