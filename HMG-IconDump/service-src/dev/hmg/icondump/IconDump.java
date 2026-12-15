@@ -17,11 +17,14 @@ public final class IconDump {
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("cannot create "+dir);
         mount.check();return dir;
     }
-    private static File logs(UsbMount mount)throws IOException {
+    private static File usbRoot(UsbMount mount)throws IOException {
         File root=mount.directory();
         while(root!=null&&!UsbMount.approved(root.getPath()))root=root.getParentFile();
         if(root==null)throw new IOException("USB root unavailable");
-        return safeDir(new File(root,"FWD_Logs"),mount);
+        return root;
+    }
+    private static File logs(UsbMount mount)throws IOException {
+        return safeDir(new File(usbRoot(mount),"FWD_Logs"),mount);
     }
     static void mainLoop()throws InterruptedException {
         status("[Status] Firmware Dumper 1.2.1 started; checking USB contents");
@@ -40,7 +43,8 @@ public final class IconDump {
                     try {
                         String product=CollectionManifest.product();
                         detail.println("[Status] Product "+product);
-                        File out=safeDir(new File(mount.directory(),"capture-"+product),mount);
+                        File dumps=safeDir(new File(usbRoot(mount),"FWD_Dumps"),mount);
+                        File out=safeDir(new File(dumps,"capture-"+product),mount);
                         try { failures+=run(mount,out,product,detail); }
                         catch(Exception e){failures++;detail.println("[Error] Code-1 firmware: "+e);}
                         try { mount.check(); LauncherIcons.dump(mount,out,detail); }
@@ -132,7 +136,7 @@ public final class IconDump {
             File base=new File(root);
             UsbMount rootMount;
             try {rootMount=UsbMount.capture(base);}catch(IOException e){continue;}
-            File folder=new File(base,"HMGAPI/FirmwareDumper");
+            File folder=new File(base,"FWD_Dumps");
             status("Mounted fallback USB candidate: "+folder);
             try { rootMount.check(); if((folder.isDirectory()||folder.mkdirs())&&writable(folder)){rootMount.check();return UsbMount.capture(folder);} }
             catch(IOException e){status("USB mount unavailable: "+e.getMessage());}
