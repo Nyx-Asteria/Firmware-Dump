@@ -40,6 +40,8 @@ public final class IconDump {
                 try(PrintWriter brief=new PrintWriter(new OutputStreamWriter(new FileOutputStream(shortFile),"UTF-8"),true);
                     PrintWriter detail=new PrintWriter(new OutputStreamWriter(new FileOutputStream(longFile),"UTF-8"),true);
                     PrintWriter hashes=new PrintWriter(new OutputStreamWriter(new FileOutputStream(hashFile),"UTF-8"),true)){
+                    String started="[Status] Checking USB dump contents";
+                    brief.println(started);detail.println(started);status(started);
                     int failures=0;
                     String reason="";
                     try {
