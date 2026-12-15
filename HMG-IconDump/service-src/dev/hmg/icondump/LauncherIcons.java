@@ -25,7 +25,7 @@ final class LauncherIcons {
         "hom_soundofnature_66","hom_soundmood_66","hom_notification_66",
         "hom_phone_projection_66","hom_valet_mode_66","hom_webmanual_66"
     };
-    static void dump(UsbMount mount,File root,PrintWriter log)throws Exception{
+    static void dump(UsbMount mount,File root,PrintWriter log,PrintWriter hashes)throws Exception{
         mount.check();
         Set<File> apks=new TreeSet<File>();
         for(String dir:new String[]{"/system/app","/system/priv-app"})discover(new File(dir),apks,0);
@@ -38,7 +38,7 @@ final class LauncherIcons {
             File dir=new File(iconRoot,"launcher-"+(++n));
             if(!dir.equals(dir.getCanonicalFile())||(!dir.isDirectory()&&!dir.mkdir()))throw new IOException("icon subfolder creation failed");
             log.println("[Status] APK "+apk+" -> icons/"+dir.getName());
-            try{rendered+=render(apk,dir,log,mount);}
+            try{rendered+=render(apk,dir,log,hashes,mount);}
             catch(Exception e){failed++;log.println("[Error] Code-1 APK FAILURE "+apk+" "+e);}
         }
         mount.check();
@@ -58,7 +58,7 @@ final class LauncherIcons {
             else if(name.endsWith(".apk") && f.isFile() && f.canRead() && f.length()>0)apks.add(f);
         }
     }
-    private static int render(File apk,File dir,PrintWriter log,UsbMount mount)throws Exception{
+    private static int render(File apk,File dir,PrintWriter log,PrintWriter hashes,UsbMount mount)throws Exception{
         IconCatalog catalog=new IconCatalog();
         for(String name:LEGACY_NAMES){catalog.add(name);if(name.endsWith("_66"))catalog.add(name.substring(0,name.length()-3)+"_dis_66");}
         try(ZipFile zip=new ZipFile(apk)){catalog.readArchive(zip,log);}
@@ -87,6 +87,7 @@ final class LauncherIcons {
                     if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,data))throw new IOException("PNG compression failed");
                     VerifiedCopy.Result fingerprints=publish(data.toByteArray(),new File(dir,name+".png"),mount);
                     log.println("[Status] ICON "+name+" type="+type+" id=0x"+Integer.toHexString(id)+" "+w+"x"+h+" sha256="+fingerprints.sha256+" md5="+fingerprints.md5);
+                    IconDump.fingerprint(hashes,"icons/"+dir.getName()+"/"+name+".png",fingerprints);
                     success++;
                 }catch(Exception e){failed++;log.println("[Error] Code-1 ICON FAILED "+name+" id=0x"+Integer.toHexString(id)+" "+e);}
                 finally{if(bitmap!=null)bitmap.recycle();}
