@@ -124,7 +124,7 @@ public final class IconDump {
                 if(!target.equals(target.getCanonicalFile()))throw new IOException("noncanonical destination");
                 if(target.isFile()){
                     log.println("[Status] Verifying existing "+item.path);
-                    VerifiedCopy.Result src=VerifiedCopy.hash(source),dst=VerifiedCopy.hash(target);
+                    VerifiedCopy.Result src=VerifiedCopy.hash(source,null,progress(log,source)),dst=VerifiedCopy.hash(target,mount,progress(log,target));
                     mount.check();
                     if(src.matches(dst)){
                         log.println("[Status] "+item.path+" already verified sha256="+dst.sha256+" md5="+dst.md5);
@@ -137,6 +137,14 @@ public final class IconDump {
             }catch(Exception e){failures++;log.println("[Error] Code-1 "+item.path+" "+e);}
         }
         return failures;
+    }
+    static VerifiedCopy.Progress progress(final PrintWriter log,final File file){
+        final long start=System.nanoTime();
+        return new VerifiedCopy.Progress(){
+            public void report(String stage,long bytes,long total){
+                log.println("[Status] "+stage+" "+file.getName()+" "+bytes+"/"+total+" bytes ("+(total>0?bytes*100.0/total:0)+"%) elapsed="+((System.nanoTime()-start)/1000000000L)+"s");
+            }
+        };
     }
     static int priority(String path){
         String n=new File(path).getName().toLowerCase(java.util.Locale.US);
@@ -164,7 +172,7 @@ public final class IconDump {
                 log.println("[Warning] Removed interrupted partial "+source);
             }
             log.println("[Status] Copying "+source+" bytes="+source.length());
-            VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
+            VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount,progress(log,source));
             fingerprint(hashes,"firmware"+source.getAbsolutePath(),result);
             log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256+" md5="+result.md5);
 
