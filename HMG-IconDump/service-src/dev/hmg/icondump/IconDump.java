@@ -65,8 +65,6 @@ public final class IconDump {
                         File out=safeDir(new File(dumps,"capture-"+product),mount);
                         try { failures+=run(mount,out,product,visible,hashes); }
                         catch(Exception e){failures++;visible.println("[Error] Code-1 firmware: "+e);}
-                        try { mount.check(); LauncherIcons.dump(mount,out,visible,hashes); }
-                        catch(Exception e){failures++;visible.println("[Error] Code-1 icons: "+e);}
                         reason=failures+" failed or unavailable required collection items; see long log";
                     }catch(Exception e){failures++;reason=e.toString();visible.println("[Error] Code-1 "+reason);}
                     String summary=failures==0?"[Status] Dump complete":"[Error] Code-1 Dump failed: "+reason;
@@ -109,7 +107,13 @@ public final class IconDump {
         });
         log.println("[Status] Collection queue: "+queue.size()+" files");
         int index=0;
+        boolean iconsAttempted=false;
         for(CollectionManifest.Target item:queue){
+            if(!iconsAttempted && priority(item.path)>0){
+                iconsAttempted=true;
+                failures+=collectIcons(mount,out,log,hashes);
+                log.println("[Status] Continuing remaining firmware files");
+            }
             log.println("[Status] Checking "+(++index)+"/"+queue.size()+" "+item.path+" bytes="+new File(item.path).length());
             mount.check();
             File source=new File(item.path), target=new File(out,"firmware"+item.path);
@@ -136,7 +140,13 @@ public final class IconDump {
                 if(!copy(source,out,log,hashes,mount))failures++;
             }catch(Exception e){failures++;log.println("[Error] Code-1 "+item.path+" "+e);}
         }
+        if(!iconsAttempted)failures+=collectIcons(mount,out,log,hashes);
         return failures;
+    }
+    static int collectIcons(UsbMount mount,File out,PrintWriter log,PrintWriter hashes){
+        log.println("[Status] Starting independent launcher icon collection");
+        try { mount.check(); LauncherIcons.dump(mount,out,log,hashes); log.println("[Status] Launcher icon collection complete"); return 0; }
+        catch(Exception | LinkageError e){ log.println("[Error] Code-1 icons: "+e); return 1; }
     }
     static VerifiedCopy.Progress progress(final PrintWriter log,final File file){
         final long start=System.nanoTime();
