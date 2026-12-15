@@ -36,24 +36,28 @@ public final class IconDump {
                 long session=System.currentTimeMillis();
                 File shortFile=new File(folder,"FWD_Session_"+session+"_Short.log");
                 File longFile=new File(folder,"FWD_Session_"+session+"_Long.log");
+                File hashFile=new File(folder,"FWD_Session_"+session+"_Fingerprints.log");
                 try(PrintWriter brief=new PrintWriter(new OutputStreamWriter(new FileOutputStream(shortFile),"UTF-8"),true);
-                    PrintWriter detail=new PrintWriter(new OutputStreamWriter(new FileOutputStream(longFile),"UTF-8"),true)){
+                    PrintWriter detail=new PrintWriter(new OutputStreamWriter(new FileOutputStream(longFile),"UTF-8"),true);
+                    PrintWriter hashes=new PrintWriter(new OutputStreamWriter(new FileOutputStream(hashFile),"UTF-8"),true)){
                     int failures=0;
                     String reason="";
                     try {
                         String product=CollectionManifest.product();
                         detail.println("[Status] Product "+product);
+                        hashes.println("# Product "+product);
+                        hashes.println("MD5\tSHA-256\tBytes\tCapture-relative path");
                         File dumps=safeDir(new File(usbRoot(mount),"FWD_Dumps"),mount);
                         File out=safeDir(new File(dumps,"capture-"+product),mount);
-                        try { failures+=run(mount,out,product,detail); }
+                        try { failures+=run(mount,out,product,detail,hashes); }
                         catch(Exception e){failures++;detail.println("[Error] Code-1 firmware: "+e);}
-                        try { mount.check(); LauncherIcons.dump(mount,out,detail); }
+                        try { mount.check(); LauncherIcons.dump(mount,out,detail,hashes); }
                         catch(Exception e){failures++;detail.println("[Error] Code-1 icons: "+e);}
                         reason=failures+" failed or unavailable required collection items; see long log";
                     }catch(Exception e){failures++;reason=e.toString();detail.println("[Error] Code-1 "+reason);}
                     String summary=failures==0?"[Status] Dump complete":"[Error] Code-1 Dump failed: "+reason;
                     mount.check();brief.println(summary);detail.println(summary);
-                    if(brief.checkError()||detail.checkError())throw new IOException("USB log write failed");
+                    if(brief.checkError()||detail.checkError()||hashes.checkError())throw new IOException("USB log write failed");
                     status(summary);
                 }
                 // On reinsertion or restart revalidate contents, not an in-memory completion marker.
@@ -64,7 +68,7 @@ public final class IconDump {
     public static void main(String[] args){
         try{mainLoop();}catch(InterruptedException e){Thread.currentThread().interrupt();}
     }
-    static int run(UsbMount mount,File out,String product,PrintWriter log)throws Exception {
+    static int run(UsbMount mount,File out,String product,PrintWriter log,PrintWriter hashes)throws Exception {
         mount.check();
         int failures=0;
         java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
@@ -96,17 +100,22 @@ public final class IconDump {
                     VerifiedCopy.Result src=VerifiedCopy.hash(source),dst=VerifiedCopy.hash(target);
                     mount.check();
                     if(src.matches(dst)){
-                        log.println("[Status] "+item.path+" already verified sha256="+dst.sha256+" md5="+dst.md5);continue;
+                        log.println("[Status] "+item.path+" already verified sha256="+dst.sha256+" md5="+dst.md5);
+                        fingerprint(hashes,"firmware"+item.path,dst);continue;
                     }
                     File old=new File(target.getPath()+".invalid-"+System.currentTimeMillis());
                     if(old.exists()||!target.renameTo(old))throw new IOException("cannot preserve invalid prior copy");
                 }
-                if(!copy(source,out,log,mount))failures++;
+                if(!copy(source,out,log,hashes,mount))failures++;
             }catch(Exception e){failures++;log.println("[Error] Code-1 "+item.path+" "+e);}
         }
         return failures;
     }
-    static boolean copy(File source,File out,PrintWriter log,UsbMount mount){
+    static void fingerprint(PrintWriter hashes,String path,VerifiedCopy.Result result)throws IOException {
+        hashes.println(result.md5+"\t"+result.sha256+"\t"+result.size+"\t"+path);
+        if(hashes.checkError())throw new IOException("fingerprint inventory write failed");
+    }
+    static boolean copy(File source,File out,PrintWriter log,PrintWriter hashes,UsbMount mount){
         File target=new File(out,"firmware"+source.getAbsolutePath());
         try {
             mount.check();
@@ -117,6 +126,7 @@ public final class IconDump {
             if(!source.canRead())throw new IOException("not readable");
             if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
             VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
+            fingerprint(hashes,"firmware"+source.getAbsolutePath(),result);
             log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256+" md5="+result.md5);
             status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256+" md5="+result.md5);
             return true;
