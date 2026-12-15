@@ -75,6 +75,53 @@
             }
           ]
         }
+      ],
+      "longDescription": "Read-only firmware and resource collector for recognized K5 USA head units. Independent opt-in firmware, launcher icon and private research exports use verified USB readback and bounded retries. Requests require an observed OFF-to-ON toggle transition; NCPU owns its own runtime diagnostic export. Device acceptance remains pending.",
+      "categories": [
+        "nyx-asteria",
+        "hmg-api",
+        "utilities",
+        "development"
+      ],
+      "tags": [
+        "Firmware",
+        "Diagnostics",
+        "OEM Resources",
+        "Icons",
+        "USB Export"
+      ],
+      "lifecycle": {
+        "status": "experimental"
+      },
+      "compatibleFrameworks": [
+        {
+          "id": "hmgapi",
+          "version": ">=1.1.0"
+        }
+      ],
+      "requiredEquipment": [
+        "USB storage",
+        "Recognized K5 USA firmware"
+      ],
+      "documentation": [
+        {
+          "label": "Official documentation",
+          "url": "https://github.com/Nyx-Asteria/Firmware-Dump#readme"
+        },
+        {
+          "label": "Release downloads",
+          "url": "https://github.com/Nyx-Asteria/Firmware-Dump/releases"
+        }
+      ],
+      "support": [
+        {
+          "label": "Report an issue",
+          "url": "https://github.com/Nyx-Asteria/Firmware-Dump/issues"
+        }
+      ],
+      "installationWarnings": [
+        "Keep proprietary firmware and private research exports offline; do not upload them with ordinary logs.",
+        "Remove conflicting legacy collectors before installation. Use a dedicated USB for private resource export."
       ]
     }
   ],
@@ -150,5 +197,6 @@
       ]
     }
   ],
-  "manifestVersion": 2
+  "manifestVersion": 2,
+  "maintainer": "Nyx-Asteria"
 }
