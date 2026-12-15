@@ -10,3 +10,5 @@ permissions:
 jobs:
   mod:
     uses: Open-HMG/HMG-API/.github/workflows/mod.yml@03e6f251f9abb61b140ee46b4a29876ebd1de541
+
+# 1.2.2 collection reliability validation checkpoint
