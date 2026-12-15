@@ -95,8 +95,8 @@ public final class IconDump {
                 if(target.isFile()){
                     VerifiedCopy.Result src=VerifiedCopy.hash(source),dst=VerifiedCopy.hash(target);
                     mount.check();
-                    if(src.size==dst.size&&src.sha256.equals(dst.sha256)){
-                        log.println("[Status] "+item.path+" already verified sha256="+dst.sha256);continue;
+                    if(src.matches(dst)){
+                        log.println("[Status] "+item.path+" already verified sha256="+dst.sha256+" md5="+dst.md5);continue;
                     }
                     File old=new File(target.getPath()+".invalid-"+System.currentTimeMillis());
                     if(old.exists()||!target.renameTo(old))throw new IOException("cannot preserve invalid prior copy");
@@ -117,8 +117,8 @@ public final class IconDump {
             if(!source.canRead())throw new IOException("not readable");
             if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
             VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
-            log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256);
-            status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256);
+            log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256+" md5="+result.md5);
+            status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256+" md5="+result.md5);
             return true;
         }catch(Exception e){log.println("[Error] Code-1 FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
     }
