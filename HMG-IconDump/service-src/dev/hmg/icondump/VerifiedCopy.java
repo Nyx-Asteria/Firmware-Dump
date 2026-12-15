@@ -92,17 +92,20 @@ final class VerifiedCopy {
         for(byte b:data) { int n=b&255; s.append(Character.forDigit(n>>>4,16)); s.append(Character.forDigit(n&15,16)); }
         return s.toString();
     }
-    static Result hash(File file) throws IOException {
-        MessageDigest d=digest(), m=md5Digest(); long size=0;
+    interface Progress { void report(String stage,long bytes,long total); }
+    static Result hash(File file) throws IOException { return hash(file,null,null); }
+    static Result hash(File file,UsbMount mount,Progress progress) throws IOException {
+        MessageDigest d=digest(), m=md5Digest(); long size=0,last=System.nanoTime(),total=file.length();
         try(InputStream in=new FileInputStream(file)) {
             byte[] buf=new byte[65536]; int n;
-            while((n=in.read(buf))!=-1) { d.update(buf,0,n); m.update(buf,0,n); size+=n; }
+            while((n=in.read(buf))!=-1) { check(mount); d.update(buf,0,n); m.update(buf,0,n); size+=n; if(progress!=null && System.nanoTime()-last>=5000000000L){progress.report("Verifying",size,total);last=System.nanoTime();} }
         }
         return new Result(size,hex(d.digest()),hex(m.digest()));
     }
     static Result copy(File source, File target) throws IOException { return copy(source,target,null); }
     static void check(UsbMount mount) throws IOException { if(mount!=null)mount.check(); }
-    static Result copy(File source, File target, UsbMount mount) throws IOException {
+    static Result copy(File source, File target, UsbMount mount) throws IOException { return copy(source,target,mount,null); }
+    static Result copy(File source, File target, UsbMount mount,Progress progress) throws IOException {
         check(mount);
         File partial=new File(target.getPath()+".partial");
         if(target.exists() || partial.exists()) throw new IOException("destination already exists");
@@ -115,15 +118,17 @@ final class VerifiedCopy {
             if(!partial.createNewFile()) throw new IOException("partial collision");
             created=true;
             try(InputStream in=new FileInputStream(source);FileOutputStream out=new FileOutputStream(partial)) {
-                byte[] buf=new byte[65536];int n;
-                while((n=in.read(buf))!=-1) { check(mount); out.write(buf,0,n); d.update(buf,0,n); m.update(buf,0,n); count+=n; }
+                byte[] buf=new byte[65536];int n;long last=System.nanoTime();
+                while((n=in.read(buf))!=-1) { check(mount); out.write(buf,0,n); d.update(buf,0,n); m.update(buf,0,n); count+=n; if(progress!=null && System.nanoTime()-last>=5000000000L){progress.report("Copying",count,expected);last=System.nanoTime();} }
+                if(progress!=null)progress.report("Syncing USB",count,expected);
                 out.getFD().sync();
             }
             String sha=hex(d.digest()), md5=hex(m.digest());
             if(count!=expected || source.length()!=expected || source.lastModified()!=modified)
                 throw new IOException("source changed during copy");
             check(mount);
-            Result readback=hash(partial);
+            if(progress!=null)progress.report("Verifying USB readback",0,expected);
+            Result readback=hash(partial,mount,progress);
             check(mount);
             if(!new Result(count,sha,md5).matches(readback))
                 throw new IOException("USB readback mismatch");
