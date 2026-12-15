@@ -128,36 +128,36 @@ public final class IconDump {
             VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
             fingerprint(hashes,"firmware"+source.getAbsolutePath(),result);
             log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256+" md5="+result.md5);
-            status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256+" md5="+result.md5);
+
             return true;
-        }catch(Exception e){log.println("[Error] Code-1 FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
+        }catch(Exception e){log.println("[Error] Code-1 FAILED "+source+" "+e);return false;}
     }
     static UsbMount usb(){
         try{
             for(String path:HmgApi.connect().usbFolders()){
                 File f=new File(path);
-                status("Registered USB candidate: "+f);
+                
                 try { UsbMount mount=UsbMount.capture(f); if(writable(f)){mount.check();return mount;} }
-                catch(IOException unavailable){status("USB mount unavailable: "+unavailable.getMessage());}
+                catch(IOException unavailable){Log.d(TAG,"USB mount unavailable: "+unavailable.getMessage());}
             }
-        }catch(Throwable t){status("Registered USB lookup failed: "+t);}
+        }catch(Throwable t){Log.d(TAG,"Registered USB lookup failed: "+t);}
         for(String root:new String[]{"/storage/usb0","/storage/usb1","/storage/usb2",
                 "/mnt/media_rw/usb0","/mnt/media_rw/usb1","/mnt/media_rw/usb2"}){
             File base=new File(root);
             UsbMount rootMount;
             try {rootMount=UsbMount.capture(base);}catch(IOException e){continue;}
             File folder=new File(base,"FWD_Dumps");
-            status("Mounted fallback USB candidate: "+folder);
+            
             try { rootMount.check(); if((folder.isDirectory()||folder.mkdirs())&&writable(folder)){rootMount.check();return UsbMount.capture(folder);} }
-            catch(IOException e){status("USB mount unavailable: "+e.getMessage());}
+            catch(IOException e){Log.d(TAG,"USB mount unavailable: "+e.getMessage());}
         }
         return null;
     }
     static boolean writable(File dir){
-        if(!dir.isDirectory()||!dir.canWrite()){status("USB folder not writable: "+dir);return false;}
+        if(!dir.isDirectory()||!dir.canWrite()){Log.d(TAG,"USB folder not writable: "+dir);return false;}
         File probe=null;
         try{probe=File.createTempFile(".k5-write-",".tmp",dir);return true;}
-        catch(IOException e){status("USB write probe failed: "+e);return false;}
+        catch(IOException e){Log.d(TAG,"USB write probe failed: "+e);return false;}
         finally{if(probe!=null)probe.delete();}
     }
 }
