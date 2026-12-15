@@ -7,14 +7,75 @@
       "internalId": "firmware-dumper",
       "name": "Firmware Dumper",
       "author": "Nyx-Asteria",
-      "description": "Read-only firmware, OEM UI resource and launcher icon collection for supported Kia K5 USA head units, with independent opt-in captures and verified USB export.",
+      "description": "Read-only firmware, OEM UI resource and launcher icon collection for supported Kia K5 USA head units, with automatic verified USB export.",
       "conflicts": [
         "hmg-k5-firmware-dump",
         "hmg-icon-dump"
       ],
       "icon": "artwork/icon.png",
       "tile": "artwork/tile.png",
-      "previews": []
+      "previews": [],
+      "logs": [
+        {
+          "id": "fwd",
+          "name": "Firmware Dumper",
+          "files": [
+            {
+              "id": "short",
+              "directory": "FWD_Logs",
+              "pattern": "FWD_Session_*_Short.log",
+              "type": "short",
+              "name": "Session summary",
+              "sessionPattern": "FWD_Session_{session}_Short.log"
+            },
+            {
+              "id": "long",
+              "directory": "FWD_Logs",
+              "pattern": "FWD_Session_*_Long.log",
+              "type": "detailed",
+              "name": "Detailed session",
+              "sessionPattern": "FWD_Session_{session}_Long.log"
+            },
+            {
+              "id": "fingerprints",
+              "directory": "FWD_Logs",
+              "pattern": "FWD_Session_*_Fingerprints.log",
+              "type": "other",
+              "name": "File fingerprints (MD5 and SHA-256)",
+              "sessionPattern": "FWD_Session_{session}_Fingerprints.log"
+            }
+          ],
+          "severityMappings": {
+            "status": [
+              "[Status]"
+            ],
+            "warning": [
+              "[Warning]"
+            ],
+            "error": [
+              "[Error]"
+            ]
+          },
+          "exportGroups": [
+            {
+              "id": "session",
+              "name": "Complete session",
+              "files": [
+                "short",
+                "long",
+                "fingerprints"
+              ]
+            },
+            {
+              "id": "fingerprints",
+              "name": "Fingerprint inventory",
+              "files": [
+                "fingerprints"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "distribution": [
@@ -58,5 +119,6 @@
         }
       ]
     }
-  ]
+  ],
+  "manifestVersion": 2
 }
