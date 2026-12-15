@@ -111,7 +111,8 @@ final class LauncherIcons {
             File old=new File(target.getPath()+".invalid-"+System.currentTimeMillis());
             if(old.exists()||!target.renameTo(old))throw new IOException("cannot preserve invalid icon");
         }
-        if(target.exists()||partial.exists()||target.getParentFile().getUsableSpace()<data.length+1048576L)throw new IOException("collision or insufficient space");
+        if(partial.exists()){mount.check();if(!partial.isFile()||!partial.delete())throw new IOException("cannot remove stale icon partial");}
+        if(target.exists()||target.getParentFile().getUsableSpace()<data.length+1048576L)throw new IOException("collision or insufficient space");
         boolean created=false,published=false;
         try{
             mount.check();if(!partial.createNewFile())throw new IOException("partial collision");created=true;
