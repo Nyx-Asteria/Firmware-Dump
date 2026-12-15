@@ -32,7 +32,7 @@ public final class IconDump {
         return safeDir(new File(usbRoot(mount),"FWD_Logs"),mount);
     }
     static void mainLoop()throws InterruptedException {
-        status("[Status] Firmware Dumper 1.2.1 started; checking USB contents");
+        status("[Status] Firmware Dumper 1.2.2 started; checking USB contents");
         while(true){
             UsbMount mount=usb();
             if(mount==null){pause(5000);continue;}
@@ -109,7 +109,7 @@ public final class IconDump {
         int index=0;
         boolean iconsAttempted=false;
         for(CollectionManifest.Target item:queue){
-            if(!iconsAttempted && priority(item.path)>0){
+            if(!iconsAttempted && priority(item.path)>0 && new File(item.path).length()>=16L*1024*1024){
                 iconsAttempted=true;
                 failures+=collectIcons(mount,out,log,hashes);
                 log.println("[Status] Continuing remaining firmware files");
@@ -174,13 +174,13 @@ public final class IconDump {
             File parent=target.getParentFile();
             if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("mkdir");
             if(!source.canRead())throw new IOException("not readable");
-            if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
             File partial=new File(target.getPath()+".partial");
             if(partial.exists()){
                 mount.check();
                 if(!partial.equals(partial.getCanonicalFile())||!partial.isFile()||!partial.delete())throw new IOException("cannot safely remove stale partial");
                 log.println("[Warning] Removed interrupted partial "+source);
             }
+            if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
             log.println("[Status] Copying "+source+" bytes="+source.length());
             VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount,progress(log,source));
             fingerprint(hashes,"firmware"+source.getAbsolutePath(),result);
