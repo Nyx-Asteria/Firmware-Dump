@@ -85,8 +85,8 @@ final class LauncherIcons {
                     drawable.setBounds(0,0,w,h);drawable.draw(new Canvas(bitmap));
                     ByteArrayOutputStream data=new ByteArrayOutputStream();
                     if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,data))throw new IOException("PNG compression failed");
-                    String sha=publish(data.toByteArray(),new File(dir,name+".png"),mount);
-                    log.println("[Status] ICON "+name+" type="+type+" id=0x"+Integer.toHexString(id)+" "+w+"x"+h+" sha256="+sha);
+                    VerifiedCopy.Result fingerprints=publish(data.toByteArray(),new File(dir,name+".png"),mount);
+                    log.println("[Status] ICON "+name+" type="+type+" id=0x"+Integer.toHexString(id)+" "+w+"x"+h+" sha256="+fingerprints.sha256+" md5="+fingerprints.md5);
                     success++;
                 }catch(Exception e){failed++;log.println("[Error] Code-1 ICON FAILED "+name+" id=0x"+Integer.toHexString(id)+" "+e);}
                 finally{if(bitmap!=null)bitmap.recycle();}
@@ -97,17 +97,16 @@ final class LauncherIcons {
             return success;
         }finally{assets.close();}
     }
-    private static String publish(byte[] data,File target,UsbMount mount)throws Exception{
+    private static VerifiedCopy.Result publish(byte[] data,File target,UsbMount mount)throws Exception{
         mount.check();
         File partial=new File(target.getPath()+".partial");
         if(!target.equals(target.getCanonicalFile()) || !partial.equals(partial.getCanonicalFile()) ||
             data.length==0)
             throw new IOException("invalid output, collision or insufficient space");
-        StringBuilder expected=new StringBuilder();
-        for(byte b:VerifiedCopy.digest().digest(data)){int n=b&255;expected.append(Character.forDigit(n>>>4,16)).append(Character.forDigit(n&15,16));}
+        VerifiedCopy.Result expected=new VerifiedCopy.Result(data.length,VerifiedCopy.hex(VerifiedCopy.digest().digest(data)),VerifiedCopy.hex(VerifiedCopy.md5Digest().digest(data)));
         if(target.isFile()){
             VerifiedCopy.Result prior=VerifiedCopy.hash(target);mount.check();
-            if(prior.size==data.length&&expected.toString().equals(prior.sha256))return prior.sha256;
+            if(expected.matches(prior))return prior;
             File old=new File(target.getPath()+".invalid-"+System.currentTimeMillis());
             if(old.exists()||!target.renameTo(old))throw new IOException("cannot preserve invalid icon");
         }
@@ -117,11 +116,11 @@ final class LauncherIcons {
             mount.check();if(!partial.createNewFile())throw new IOException("partial collision");created=true;
             try(FileOutputStream out=new FileOutputStream(partial)){out.write(data);out.getFD().sync();}
             mount.check();VerifiedCopy.Result readback=VerifiedCopy.hash(partial);mount.check();
-            if(readback.size!=data.length || !expected.toString().equals(readback.sha256))throw new IOException("icon readback mismatch");
+            if(!expected.matches(readback))throw new IOException("icon readback mismatch");
             if(target.exists() || !partial.renameTo(target))throw new IOException("icon publish failed");
             published=true;mount.check();
             if(target.length()!=data.length)throw new IOException("published icon size mismatch");
-            return readback.sha256;
+            return readback;
         }catch(Exception e){if(published && mount.valid())target.delete();throw e;}
         finally{if(created && mount.valid() && partial.exists())partial.delete();}
     }
