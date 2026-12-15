@@ -11,48 +11,46 @@ public final class IconDump {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
     public static void main(String[] args) {
-        status("Firmware Dumper 1.2.0 started; all collection requires an explicit request");
-        DumpRequest firmware=new DumpRequest(), icons=new DumpRequest();
-        FirmwareResources.Request privateRequest=new FirmwareResources.Request();
-        while(true) {
+        status("[Status] Firmware Dumper 1.2.1 started; automatic collection");
+        boolean firmwareDone=false, iconsDone=false;
+        while(!firmwareDone || !iconsDone) {
             try {
-                org.json.JSONObject settings=HmgApi.connect().settings();
-                firmware.observe(settings.optBoolean("dump_now",false));
-                icons.observe(settings.optBoolean("dump_icons",false));
-                privateRequest.observe(settings.optBoolean("export_private_firmware_resources",false));
-            } catch(Throwable t){
-                firmware.reset();icons.reset();privateRequest.reset();
-                status("Settings lookup failed: "+t);
-            }
-            if(firmware.pending() || icons.pending() || privateRequest.pending()) {
-                try {
-                    UsbMount mount=usb();
-                    if(mount!=null){
-                        if(privateRequest.take()){
-                            try {
-                                CollectionManifest.product();
-                                FirmwareResources.Result result=FirmwareResources.export(new File("/system/etc"),mount.directory(),mount);
-                                status("Private firmware resource export finished: copied="+result.copied+" unavailable="+result.unavailable+" failed="+result.failed+"; keep folder offline");
-                            } catch(Exception e){status("Private firmware resource export failed; inspect USB or request again. No permission escalation.");}
-                        }
-                        if(mount.valid() && firmware.take()){
-                            try {run(mount);}
-                            catch(Exception e){
-                                if(!mount.valid() && firmware.retry())status("USB interrupted; collection will retry in a new capture folder");
-                                else status("Firmware collection failed: "+e);
-                            }
-                        }
-                        if(mount.valid() && icons.take()){
-                            try {CollectionManifest.product(); LauncherIcons.dump(mount);}
-                            catch(Exception e){
-                                if(!mount.valid() && icons.retry())status("USB interrupted; icon export will retry in a new capture folder");
-                                else status("Launcher icon collection failed: "+e);
-                            }
+                UsbMount mount=usb();
+                if(mount!=null) {
+                    if(!firmwareDone) {
+                        try {
+                            run(mount);
+                            mount.check();
+                            firmwareDone=true;
+                        } catch(Exception e) {
+                            status("[Error] Firmware collection failed: "+e);
+                            if(mount.valid()) firmwareDone=true;
                         }
                     }
-                } catch(Throwable t){status("USB collection failed: "+t);Log.e(TAG,"collection failed",t);}
+                    if(!iconsDone && mount.valid()) {
+                        try {
+                            CollectionManifest.product();
+                            LauncherIcons.dump(mount);
+                            mount.check();
+                            iconsDone=true;
+                        } catch(Exception e) {
+                            status("[Error] Launcher collection failed: "+e);
+                            if(mount.valid()) iconsDone=true;
+                        }
+                    }
+                }
+            } catch(Throwable t) {
+                status("[Error] USB collection failed: "+t);
+                Log.e(TAG,"collection failed",t);
             }
-            try{Thread.sleep(5000);}catch(InterruptedException e){return;}
+            if(!firmwareDone || !iconsDone) {
+                try { Thread.sleep(5000); } catch(InterruptedException e) { return; }
+            }
+        }
+        status("[Status] All ordinary collection categories attempted; inspect inventories");
+        // Keep the service idle after this run to avoid manager restart loops.
+        while(true) {
+            try { Thread.sleep(60000); } catch(InterruptedException e) { return; }
         }
     }
     static void run(UsbMount mount) throws Exception {
@@ -63,8 +61,8 @@ public final class IconDump {
         PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
         int ok=0,missing=0,failed=0,skipped=0;
         try {
-            log.println("Firmware Dumper 1.2.0 "+new Date());
-            log.println("PRODUCT "+product+" mode="+(BundledManifest.BASELINE.equals(product)?"incremental":"new-baseline"));
+            log.println("Firmware Dumper 1.2.1 "+new Date());
+            log.println("PRODUCT "+product+" mode=full");
             java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
             for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);
             try {
@@ -87,12 +85,6 @@ public final class IconDump {
                 File source=new File(path);
                 if(!source.isFile()){log.println("MISSING OR INACCESSIBLE "+path);missing++;continue;}
                 if(!CollectionManifest.allowed(path,source.getCanonicalPath())){log.println("FAILED noncanonical source "+path);failed++;continue;}
-                try {
-                    if(CollectionManifest.archived(product,BundledManifest.BASELINE,target,source)){
-                        log.println("SKIPPED VERIFIED ARCHIVE "+path+" size="+target.bytes+" sha256="+target.sha256);
-                        skipped++;continue;
-                    }
-                }catch(IOException e){log.println("ARCHIVE CHECK FAILED "+path+"; attempting verified copy");}
                 if(copy(source,out,log,mount))ok++;else failed++;
                 mount.check();
             }
