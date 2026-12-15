@@ -118,6 +118,26 @@
           "path": "HMGAPI/updates/firmware-dumper-1.2.0.zip"
         }
       ]
+    },
+    {
+      "assetPattern": "firmware-dumper-1.2.1.zip",
+      "format": "standalone",
+      "packages": [
+        "firmware-dumper"
+      ]
+    },
+    {
+      "assetPattern": "firmware-dumper-1.2.1-hmgapi-usb.zip",
+      "format": "wrapper",
+      "packages": [
+        "firmware-dumper"
+      ],
+      "members": [
+        {
+          "package": "firmware-dumper",
+          "path": "HMGAPI/updates/firmware-dumper-1.2.1.zip"
+        }
+      ]
     }
   ],
   "manifestVersion": 2
