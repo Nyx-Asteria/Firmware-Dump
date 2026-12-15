@@ -5,7 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import java.io.*;
-import java.security.MessageDigest;
+
 import java.util.*;
 import java.util.zip.ZipFile;
 
@@ -36,7 +36,7 @@ final class LauncherIcons {
         if(!iconRoot.mkdir())throw new IOException("icons folder creation failed");
         int n=0, rendered=0, failed=0;
         try(PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(root,"inventory.txt")),"UTF-8"),true)){
-            log.println("Firmware Dumper 1.2.0 launcher drawable export "+new Date());
+            log.println("Firmware Dumper 1.2.1 launcher drawable export "+new Date());
             log.println("PRODUCT "+CollectionManifest.product());
             for(File apk:apks){
                 mount.check();guard.check();
@@ -111,7 +111,7 @@ final class LauncherIcons {
             target.exists() || partial.exists() || data.length==0 || target.getParentFile().getUsableSpace()<data.length+1048576L)
             throw new IOException("invalid output, collision or insufficient space");
         StringBuilder expected=new StringBuilder();
-        for(byte b:MessageDigest.getInstance("SHA-256").digest(data)){int n=b&255;expected.append(Character.forDigit(n>>>4,16)).append(Character.forDigit(n&15,16));}
+        for(byte b:VerifiedCopy.digest().digest(data)){int n=b&255;expected.append(Character.forDigit(n>>>4,16)).append(Character.forDigit(n&15,16));}
         boolean created=false,published=false;
         try{
             mount.check();if(!partial.createNewFile())throw new IOException("partial collision");created=true;
