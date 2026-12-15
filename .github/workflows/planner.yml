@@ -31,3 +31,5 @@ jobs:
           java -cp out/copy dev.hmg.icondump.FirmwareResourcesTest
           java -cp out/copy dev.hmg.icondump.UiFontsTest
           java -cp out/copy dev.hmg.icondump.IconExportTest
+
+# 1.2.2 collection reliability validation checkpoint
