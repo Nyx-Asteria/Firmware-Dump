@@ -25,33 +25,25 @@ final class LauncherIcons {
         "hom_soundofnature_66","hom_soundmood_66","hom_notification_66",
         "hom_phone_projection_66","hom_valet_mode_66","hom_webmanual_66"
     };
-    static void dump(UsbMount mount)throws Exception{
+    static void dump(UsbMount mount,File root,PrintWriter log)throws Exception{
         mount.check();
-        File root=new File(mount.directory(),"icon-capture-"+System.currentTimeMillis());
-        if(!root.mkdir() || !root.equals(root.getCanonicalFile()))throw new IOException("icon folder creation failed");
-        UsbMount guard=UsbMount.capture(root);
         Set<File> apks=new TreeSet<File>();
         for(String dir:new String[]{"/system/app","/system/priv-app"})discover(new File(dir),apks,0);
         File iconRoot=new File(root,"icons");
-        if(!iconRoot.mkdir())throw new IOException("icons folder creation failed");
-        int n=0, rendered=0, failed=0;
-        try(PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(root,"inventory.txt")),"UTF-8"),true)){
-            log.println("Firmware Dumper 1.2.1 launcher drawable export "+new Date());
-            log.println("PRODUCT "+CollectionManifest.product());
-            for(File apk:apks){
-                mount.check();guard.check();
-                File dir=new File(iconRoot,"launcher-"+(++n));
-                if(!dir.mkdir() || !dir.equals(dir.getCanonicalFile()))throw new IOException("icon subfolder creation failed");
-                log.println("APK "+apk+" -> icons/"+dir.getName());
-                try{rendered+=render(apk,dir,log,guard);}
-                catch(Exception e){failed++;log.println("APK FAILURE "+apk+" "+e);}
-                guard.check();
-            }
-            guard.check();mount.check();
-            log.println("FINISHED launcherApks="+n+" rendered="+rendered+" failedApks="+failed);
-            if(log.checkError())throw new IOException("icon inventory write failed");
+        if(!iconRoot.equals(iconRoot.getCanonicalFile())||(!iconRoot.isDirectory()&&!iconRoot.mkdir()))throw new IOException("icons folder creation failed");
+        int n=0,rendered=0,failed=0;
+        if(apks.isEmpty())throw new IOException("no launcher APK discovered");
+        for(File apk:apks){
+            mount.check();
+            File dir=new File(iconRoot,"launcher-"+(++n));
+            if(!dir.equals(dir.getCanonicalFile())||(!dir.isDirectory()&&!dir.mkdir()))throw new IOException("icon subfolder creation failed");
+            log.println("[Status] APK "+apk+" -> icons/"+dir.getName());
+            try{rendered+=render(apk,dir,log,mount);}
+            catch(Exception e){failed++;log.println("[Error] Code-1 APK FAILURE "+apk+" "+e);}
         }
-        IconDump.status("Icon dump finished "+root+" launcherApks="+n+" rendered="+rendered+" failedApks="+failed);
+        mount.check();
+        log.println("[Status] Launcher results: launcherApks="+n+" rendered="+rendered+" failedApks="+failed);
+        if(failed!=0||rendered==0)throw new IOException("launcher collection incomplete: failed APKs="+failed);
     }
     private static void discover(File dir,Set<File> apks,int depth)throws IOException{
         if(depth>7 || apks.size()>=32 || !dir.equals(dir.getCanonicalFile()) || !dir.isDirectory())return;
@@ -83,7 +75,7 @@ final class LauncherIcons {
                 int id=0;String type="drawable";
                 for(String pkg:catalog.packages){id=res.getIdentifier(name,"drawable",pkg);if(id!=0)break;}
                 if(id==0){type="mipmap";for(String pkg:catalog.packages){id=res.getIdentifier(name,"mipmap",pkg);if(id!=0)break;}}
-                if(id==0){missing++;continue;}
+                if(id==0){missing++;log.println("[Warning] Icon candidate unavailable "+name);continue;}
                 Bitmap bitmap=null;
                 try{
                     Drawable drawable=res.getDrawable(id);
@@ -94,13 +86,14 @@ final class LauncherIcons {
                     ByteArrayOutputStream data=new ByteArrayOutputStream();
                     if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,data))throw new IOException("PNG compression failed");
                     String sha=publish(data.toByteArray(),new File(dir,name+".png"),mount);
-                    log.println("ICON "+name+" type="+type+" id=0x"+Integer.toHexString(id)+" "+w+"x"+h+" sha256="+sha);
+                    log.println("[Status] ICON "+name+" type="+type+" id=0x"+Integer.toHexString(id)+" "+w+"x"+h+" sha256="+sha);
                     success++;
-                }catch(Exception e){failed++;log.println("ICON FAILED "+name+" id=0x"+Integer.toHexString(id)+" "+e);}
+                }catch(Exception e){failed++;log.println("[Error] Code-1 ICON FAILED "+name+" id=0x"+Integer.toHexString(id)+" "+e);}
                 finally{if(bitmap!=null)bitmap.recycle();}
                 mount.check();
             }
             log.println("APK ICON TOTAL "+success+" missingNames="+missing+" failed="+failed+" candidates="+catalog.names.size());
+            if(failed!=0)throw new IOException("drawable failures="+failed);
             return success;
         }finally{assets.close();}
     }
@@ -108,10 +101,17 @@ final class LauncherIcons {
         mount.check();
         File partial=new File(target.getPath()+".partial");
         if(!target.equals(target.getCanonicalFile()) || !partial.equals(partial.getCanonicalFile()) ||
-            target.exists() || partial.exists() || data.length==0 || target.getParentFile().getUsableSpace()<data.length+1048576L)
+            data.length==0)
             throw new IOException("invalid output, collision or insufficient space");
         StringBuilder expected=new StringBuilder();
         for(byte b:VerifiedCopy.digest().digest(data)){int n=b&255;expected.append(Character.forDigit(n>>>4,16)).append(Character.forDigit(n&15,16));}
+        if(target.isFile()){
+            VerifiedCopy.Result prior=VerifiedCopy.hash(target);mount.check();
+            if(prior.size==data.length&&expected.toString().equals(prior.sha256))return prior.sha256;
+            File old=new File(target.getPath()+".invalid-"+System.currentTimeMillis());
+            if(old.exists()||!target.renameTo(old))throw new IOException("cannot preserve invalid icon");
+        }
+        if(target.exists()||partial.exists()||target.getParentFile().getUsableSpace()<data.length+1048576L)throw new IOException("collision or insufficient space");
         boolean created=false,published=false;
         try{
             mount.check();if(!partial.createNewFile())throw new IOException("partial collision");created=true;
