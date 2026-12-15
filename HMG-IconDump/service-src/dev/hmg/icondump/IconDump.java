@@ -10,89 +10,97 @@ public final class IconDump {
     static void status(String message) {
         System.out.println(message); System.out.flush(); Log.i(TAG,message);
     }
-    public static void main(String[] args) {
-        status("[Status] Firmware Dumper 1.2.1 started; automatic collection");
-        boolean firmwareDone=false, iconsDone=false;
-        while(!firmwareDone || !iconsDone) {
+    private static void pause(long millis) throws InterruptedException { Thread.sleep(millis); }
+    private static File safeDir(File dir,UsbMount mount)throws IOException {
+        mount.check();
+        if(!dir.equals(dir.getCanonicalFile()))throw new IOException("noncanonical output "+dir);
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("cannot create "+dir);
+        mount.check();return dir;
+    }
+    private static File logs(UsbMount mount)throws IOException {
+        File root=mount.directory();
+        while(root!=null&&!UsbMount.approved(root.getPath()))root=root.getParentFile();
+        if(root==null)throw new IOException("USB root unavailable");
+        return safeDir(new File(root,"FWD_Logs"),mount);
+    }
+    static void mainLoop()throws InterruptedException {
+        status("[Status] Firmware Dumper 1.2.1 started; checking USB contents");
+        while(true){
+            UsbMount mount=usb();
+            if(mount==null){pause(5000);continue;}
             try {
-                UsbMount mount=usb();
-                if(mount!=null) {
-                    if(!firmwareDone) {
-                        try {
-                            run(mount);
-                            mount.check();
-                            firmwareDone=true;
-                        } catch(Exception e) {
-                            status("[Error] Firmware collection failed: "+e);
-                            if(mount.valid()) firmwareDone=true;
-                        }
-                    }
-                    if(!iconsDone && mount.valid()) {
-                        try {
-                            CollectionManifest.product();
-                            LauncherIcons.dump(mount);
-                            mount.check();
-                            iconsDone=true;
-                        } catch(Exception e) {
-                            status("[Error] Launcher collection failed: "+e);
-                            if(mount.valid()) iconsDone=true;
-                        }
-                    }
+                File folder=logs(mount);
+                long session=System.currentTimeMillis();
+                File shortFile=new File(folder,"FWD_Session_"+session+"_Short.log");
+                File longFile=new File(folder,"FWD_Session_"+session+"_Long.log");
+                try(PrintWriter brief=new PrintWriter(new OutputStreamWriter(new FileOutputStream(shortFile),"UTF-8"),true);
+                    PrintWriter detail=new PrintWriter(new OutputStreamWriter(new FileOutputStream(longFile),"UTF-8"),true)){
+                    int failures=0;
+                    String reason="";
+                    try {
+                        String product=CollectionManifest.product();
+                        detail.println("[Status] Product "+product);
+                        File out=safeDir(new File(mount.directory(),"capture-"+product),mount);
+                        try { failures+=run(mount,out,product,detail); }
+                        catch(Exception e){failures++;detail.println("[Error] Code-1 firmware: "+e);}
+                        try { mount.check(); LauncherIcons.dump(mount,out,detail); }
+                        catch(Exception e){failures++;detail.println("[Error] Code-1 icons: "+e);}
+                        reason=failures+" failed or unavailable required collection items; see long log";
+                    }catch(Exception e){failures++;reason=e.toString();detail.println("[Error] Code-1 "+reason);}
+                    String summary=failures==0?"[Status] Dump complete":"[Error] Code-1 Dump failed: "+reason;
+                    mount.check();brief.println(summary);detail.println(summary);
+                    if(brief.checkError()||detail.checkError())throw new IOException("USB log write failed");
+                    status(summary);
                 }
-            } catch(Throwable t) {
-                status("[Error] USB collection failed: "+t);
-                Log.e(TAG,"collection failed",t);
-            }
-            if(!firmwareDone || !iconsDone) {
-                try { Thread.sleep(5000); } catch(InterruptedException e) { return; }
-            }
-        }
-        status("[Status] All ordinary collection categories attempted; inspect inventories");
-        // Keep the service idle after this run to avoid manager restart loops.
-        while(true) {
-            try { Thread.sleep(60000); } catch(InterruptedException e) { return; }
+                // On reinsertion or restart revalidate contents, not an in-memory completion marker.
+                while(mount.valid())pause(5000);
+            }catch(Exception e){status("[Error] Code-1 Dump failed: "+e);pause(5000);}
         }
     }
-    static void run(UsbMount mount) throws Exception {
-        mount.check(); String product=CollectionManifest.product(); File usb=mount.directory();
-        status("Collecting firmware to "+usb);
-        File out=new File(usb,"capture-"+System.currentTimeMillis());
-        if(!out.mkdirs())throw new IOException("Cannot create capture folder");
-        PrintWriter log=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(out,"inventory.txt")),"UTF-8"),true);
-        int ok=0,missing=0,failed=0,skipped=0;
-        try {
-            log.println("Firmware Dumper 1.2.1 "+new Date());
-            log.println("PRODUCT "+product+" mode=full");
-            java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
-            for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);
-            try {
-                for(String path:MenuPackage.resolve())if(!targets.containsKey(path))
+    public static void main(String[] args){
+        try{mainLoop();}catch(InterruptedException e){Thread.currentThread().interrupt();}
+    }
+    static int run(UsbMount mount,File out,String product,PrintWriter log)throws Exception {
+        mount.check();
+        int failures=0;
+        java.util.LinkedHashMap<String,CollectionManifest.Target> targets=new java.util.LinkedHashMap<String,CollectionManifest.Target>();
+        for(CollectionManifest.Target t:BundledManifest.TARGETS)targets.put(t.path,t);
+        try{
+            for(String path:MenuPackage.resolve())if(!targets.containsKey(path))
+                targets.put(path,new CollectionManifest.Target(path,0,null));
+            log.println("[Status] Menu package lookup complete");
+        }catch(IOException e){failures++;log.println("[Error] Code-1 Menu package lookup: "+e);}
+        for(String dir:new String[]{"/system/fonts","/vendor/fonts"}){
+            try{
+                for(String path:UiFonts.resolve(new File(dir)))if(!targets.containsKey(path))
                     targets.put(path,new CollectionManifest.Target(path,0,null));
-                log.println("MENU PACKAGE LOOKUP completed");
-            } catch(IOException e){log.println("MENU PACKAGE LOOKUP unavailable");}
-            // Bounded, nonrecursive discovery is necessary because OEM font names vary.
-            for(String dir:new String[]{"/system/fonts","/vendor/fonts"}){
-                try {
-                    java.util.List<String> fonts=UiFonts.resolve(new File(dir));
-                    for(String path:fonts)if(!targets.containsKey(path))
-                        targets.put(path,new CollectionManifest.Target(path,0,null));
-                    log.println("FONT DIRECTORY "+dir+" eligible="+fonts.size());
-                }catch(IOException e){log.println("FONT DIRECTORY UNAVAILABLE "+dir+" "+e.getMessage());}
-            }
-            for(CollectionManifest.Target target:targets.values()) {
-                mount.check();
-                String path=target.path;
-                File source=new File(path);
-                if(!source.isFile()){log.println("MISSING OR INACCESSIBLE "+path);missing++;continue;}
-                if(!CollectionManifest.allowed(path,source.getCanonicalPath())){log.println("FAILED noncanonical source "+path);failed++;continue;}
-                if(copy(source,out,log,mount))ok++;else failed++;
-                mount.check();
-            }
+            }catch(IOException e){log.println("[Warning] Font directory "+dir+": "+e);if(new File(dir).exists())failures++;}
+        }
+        for(CollectionManifest.Target item:targets.values()){
             mount.check();
-            log.println("FINISHED copied="+ok+" missing="+missing+" failed="+failed+" skipped="+skipped);
-            if(log.checkError())throw new IOException("inventory write failed");
-            status("Finished "+out+" copied="+ok+" missing="+missing+" failed="+failed+" skipped="+skipped);
-        } finally {log.close();}
+            File source=new File(item.path), target=new File(out,"firmware"+item.path);
+            try{
+                if(!source.isFile()||!source.canRead()){
+                    log.println("[Error] Code-1 "+item.path+" missing or inaccessible");
+                    // Historical known targets must exist; candidate aliases may not exist on this build.
+                    if(item.sha256!=null||source.exists())failures++;
+                    continue;
+                }
+                if(!CollectionManifest.allowed(item.path,source.getCanonicalPath()))throw new IOException("noncanonical source");
+                if(!target.equals(target.getCanonicalFile()))throw new IOException("noncanonical destination");
+                if(target.isFile()){
+                    VerifiedCopy.Result src=VerifiedCopy.hash(source),dst=VerifiedCopy.hash(target);
+                    mount.check();
+                    if(src.size==dst.size&&src.sha256.equals(dst.sha256)){
+                        log.println("[Status] "+item.path+" already verified sha256="+dst.sha256);continue;
+                    }
+                    File old=new File(target.getPath()+".invalid-"+System.currentTimeMillis());
+                    if(old.exists()||!target.renameTo(old))throw new IOException("cannot preserve invalid prior copy");
+                }
+                if(!copy(source,out,log,mount))failures++;
+            }catch(Exception e){failures++;log.println("[Error] Code-1 "+item.path+" "+e);}
+        }
+        return failures;
     }
     static boolean copy(File source,File out,PrintWriter log,UsbMount mount){
         File target=new File(out,"firmware"+source.getAbsolutePath());
@@ -105,10 +113,10 @@ public final class IconDump {
             if(!source.canRead())throw new IOException("not readable");
             if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
             VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
-            log.println("FILE "+source+" size="+result.size+" sha256="+result.sha256);
+            log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256);
             status("Copied "+source+" bytes="+result.size+" sha256="+result.sha256);
             return true;
-        }catch(Exception e){log.println("FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
+        }catch(Exception e){log.println("[Error] Code-1 FAILED "+source+" "+e);status("FAILED "+source+" "+e);return false;}
     }
     static UsbMount usb(){
         try{
