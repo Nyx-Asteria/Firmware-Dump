@@ -7,8 +7,13 @@ import java.util.Date;
 /** Read-only exact-file collector; the only /data exception is the stock navigation engine binary. */
 public final class IconDump {
     static final String TAG="FirmwareDumper";
+    static String stamped(String message) {
+        int end=message.indexOf("] ");
+        String time=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS",java.util.Locale.US).format(new Date());
+        return end>=0 ? message.substring(0,end+2)+time+" "+message.substring(end+2) : "[Status] "+time+" "+message;
+    }
     static void status(String message) {
-        System.out.println(message); System.out.flush(); Log.i(TAG,message);
+        System.out.println(stamped(message)); System.out.flush(); Log.i(TAG,stamped(message));
     }
     private static void pause(long millis) throws InterruptedException { Thread.sleep(millis); }
     private static File safeDir(File dir,UsbMount mount)throws IOException {
@@ -40,27 +45,34 @@ public final class IconDump {
                 try(PrintWriter brief=new PrintWriter(new OutputStreamWriter(new FileOutputStream(shortFile),"UTF-8"),true);
                     PrintWriter detail=new PrintWriter(new OutputStreamWriter(new FileOutputStream(longFile),"UTF-8"),true);
                     PrintWriter hashes=new PrintWriter(new OutputStreamWriter(new FileOutputStream(hashFile),"UTF-8"),true)){
+                    PrintWriter visible=new PrintWriter(detail,true){
+                        @Override public void println(String message){
+                            detail.println(stamped(message));
+                            String shortMessage=message.replaceAll(" sha256=[0-9a-f]+| md5=[0-9a-f]+","");
+                            brief.println(stamped(shortMessage));status(shortMessage);
+                        }
+                    };
                     String started="[Status] Checking USB dump contents";
-                    brief.println(started);detail.println(started);status(started);
+                    visible.println(started);
                     int failures=0;
                     String reason="";
                     try {
                         String product=CollectionManifest.product();
-                        detail.println("[Status] Product "+product);
+                        visible.println("[Status] Product "+product);
                         hashes.println("# Product "+product);
                         hashes.println("MD5\tSHA-256\tBytes\tCapture-relative path");
                         File dumps=safeDir(new File(usbRoot(mount),"FWD_Dumps"),mount);
                         File out=safeDir(new File(dumps,"capture-"+product),mount);
-                        try { failures+=run(mount,out,product,detail,hashes); }
-                        catch(Exception e){failures++;detail.println("[Error] Code-1 firmware: "+e);}
-                        try { mount.check(); LauncherIcons.dump(mount,out,detail,hashes); }
-                        catch(Exception e){failures++;detail.println("[Error] Code-1 icons: "+e);}
+                        try { failures+=run(mount,out,product,visible,hashes); }
+                        catch(Exception e){failures++;visible.println("[Error] Code-1 firmware: "+e);}
+                        try { mount.check(); LauncherIcons.dump(mount,out,visible,hashes); }
+                        catch(Exception e){failures++;visible.println("[Error] Code-1 icons: "+e);}
                         reason=failures+" failed or unavailable required collection items; see long log";
-                    }catch(Exception e){failures++;reason=e.toString();detail.println("[Error] Code-1 "+reason);}
+                    }catch(Exception e){failures++;reason=e.toString();visible.println("[Error] Code-1 "+reason);}
                     String summary=failures==0?"[Status] Dump complete":"[Error] Code-1 Dump failed: "+reason;
-                    mount.check();brief.println(summary);detail.println(summary);
+                    mount.check();visible.println(summary);
                     if(brief.checkError()||detail.checkError()||hashes.checkError())throw new IOException("USB log write failed");
-                    status(summary);
+
                 }
                 // On reinsertion or restart revalidate contents, not an in-memory completion marker.
                 while(mount.valid())pause(5000);
@@ -86,12 +98,24 @@ public final class IconDump {
                     targets.put(path,new CollectionManifest.Target(path,0,null));
             }catch(IOException e){log.println("[Warning] Font directory "+dir+": "+e);if(new File(dir).exists())failures++;}
         }
-        for(CollectionManifest.Target item:targets.values()){
+        java.util.List<CollectionManifest.Target> queue=new java.util.ArrayList<CollectionManifest.Target>(targets.values());
+        java.util.Collections.sort(queue,new java.util.Comparator<CollectionManifest.Target>(){
+            public int compare(CollectionManifest.Target a,CollectionManifest.Target b){
+                int pa=priority(a.path),pb=priority(b.path);
+                if(pa!=pb)return pa-pb;
+                long x=new File(a.path).length(),y=new File(b.path).length();
+                return x<y?-1:x>y?1:a.path.compareTo(b.path);
+            }
+        });
+        log.println("[Status] Collection queue: "+queue.size()+" files");
+        int index=0;
+        for(CollectionManifest.Target item:queue){
+            log.println("[Status] Checking "+(++index)+"/"+queue.size()+" "+item.path+" bytes="+new File(item.path).length());
             mount.check();
             File source=new File(item.path), target=new File(out,"firmware"+item.path);
             try{
                 if(!source.isFile()||!source.canRead()){
-                    log.println("[Error] Code-1 "+item.path+" missing or inaccessible");
+                    log.println((item.sha256!=null||source.exists()?"[Error] Code-1 ":"[Warning] Optional ")+item.path+" missing or inaccessible");
                     // Historical known targets must exist; candidate aliases may not exist on this build.
                     if(item.sha256!=null||source.exists())failures++;
                     continue;
@@ -99,6 +123,7 @@ public final class IconDump {
                 if(!CollectionManifest.allowed(item.path,source.getCanonicalPath()))throw new IOException("noncanonical source");
                 if(!target.equals(target.getCanonicalFile()))throw new IOException("noncanonical destination");
                 if(target.isFile()){
+                    log.println("[Status] Verifying existing "+item.path);
                     VerifiedCopy.Result src=VerifiedCopy.hash(source),dst=VerifiedCopy.hash(target);
                     mount.check();
                     if(src.matches(dst)){
@@ -112,6 +137,11 @@ public final class IconDump {
             }catch(Exception e){failures++;log.println("[Error] Code-1 "+item.path+" "+e);}
         }
         return failures;
+    }
+    static int priority(String path){
+        String n=new File(path).getName().toLowerCase(java.util.Locale.US);
+        if(n.equals("libcarplaycore.so")||n.equals("libiap2session.so")||n.contains("climate")||n.startsWith("automotive"))return 0;
+        return 1;
     }
     static void fingerprint(PrintWriter hashes,String path,VerifiedCopy.Result result)throws IOException {
         hashes.println(result.md5+"\t"+result.sha256+"\t"+result.size+"\t"+path);
@@ -127,6 +157,13 @@ public final class IconDump {
             if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("mkdir");
             if(!source.canRead())throw new IOException("not readable");
             if(parent.getUsableSpace()<source.length()+1048576L)throw new IOException("insufficient USB space");
+            File partial=new File(target.getPath()+".partial");
+            if(partial.exists()){
+                mount.check();
+                if(!partial.equals(partial.getCanonicalFile())||!partial.isFile()||!partial.delete())throw new IOException("cannot safely remove stale partial");
+                log.println("[Warning] Removed interrupted partial "+source);
+            }
+            log.println("[Status] Copying "+source+" bytes="+source.length());
             VerifiedCopy.Result result=VerifiedCopy.copy(source,target,mount);
             fingerprint(hashes,"firmware"+source.getAbsolutePath(),result);
             log.println("[Status] FILE "+source+" size="+result.size+" sha256="+result.sha256+" md5="+result.md5);
