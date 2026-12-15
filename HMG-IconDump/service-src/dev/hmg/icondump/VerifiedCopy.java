@@ -2,7 +2,7 @@ package dev.hmg.icondump;
 
 import java.io.*;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+
 
 /** Copy through a synced temporary file; expose only a verified completed file. */
 final class VerifiedCopy {
@@ -11,9 +11,44 @@ final class VerifiedCopy {
         final String sha256;
         Result(long size, String sha256) { this.size=size; this.sha256=sha256; }
     }
-    private static MessageDigest digest() throws IOException {
-        try { return MessageDigest.getInstance("SHA-256"); }
-        catch (NoSuchAlgorithmException e) { throw new IOException("SHA-256 unavailable", e); }
+    static MessageDigest digest() { return new PortableSha256(); }
+    static final class PortableSha256 extends MessageDigest {
+        private static final int[] K = {
+            0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+            0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+            0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+            0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+            0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+            0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+            0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+            0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
+        private final int[] h=new int[8], w=new int[64];
+        private final byte[] block=new byte[64];
+        private int used;
+        private long count;
+        PortableSha256(){super("SHA-256");engineReset();}
+        protected void engineReset(){
+            int[] initial={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+            System.arraycopy(initial,0,h,0,8);used=0;count=0;
+        }
+        protected void engineUpdate(byte b){block[used++]=b;count++;if(used==64){compress();used=0;}}
+        protected void engineUpdate(byte[] b,int off,int len){
+            if(off<0||len<0||off>b.length-len)throw new IndexOutOfBoundsException();
+            while(len>0){int n=Math.min(len,64-used);System.arraycopy(b,off,block,used,n);used+=n;count+=n;off+=n;len-=n;if(used==64){compress();used=0;}}
+        }
+        protected byte[] engineDigest(){
+            long bits=count*8;engineUpdate((byte)0x80);while(used!=56)engineUpdate((byte)0);
+            for(int i=7;i>=0;i--)engineUpdate((byte)(bits>>>(i*8)));
+            byte[] out=new byte[32];for(int i=0;i<8;i++)for(int j=0;j<4;j++)out[i*4+j]=(byte)(h[i]>>>(24-8*j));engineReset();return out;
+        }
+        private static int r(int x,int n){return Integer.rotateRight(x,n);}
+        private void compress(){
+            for(int i=0;i<16;i++){int j=i*4;w[i]=(block[j]&255)<<24|(block[j+1]&255)<<16|(block[j+2]&255)<<8|(block[j+3]&255);}
+            for(int i=16;i<64;i++){int a=w[i-15],b=w[i-2];w[i]=w[i-16]+(r(a,7)^r(a,18)^(a>>>3))+w[i-7]+(r(b,17)^r(b,19)^(b>>>10));}
+            int a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],z=h[7];
+            for(int i=0;i<64;i++){int t=z+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i];int u=(r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c));z=g;g=f;f=e;e=d+t;d=c;c=b;b=a;a=t+u;}
+            h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=z;
+        }
     }
     private static String hex(byte[] data) {
         StringBuilder s=new StringBuilder(data.length*2);
